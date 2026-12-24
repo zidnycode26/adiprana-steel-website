@@ -1,0 +1,109 @@
+---
+// Daftar tanya-jawab yang bisa dibuka/tutup.
+// Memakai <details>/<summary> bawaan HTML: tanpa JavaScript, tetap terbaca Google, dan aksesibel.
+// Hanya `limit` pertanyaan pertama yang tampil; sisanya dibuka lewat tombol panah.
+// Pertanyaan tersembunyi tetap ada di HTML, jadi tetap terbaca Google.
+import { langDari, t } from '../i18n';
+
+interface Props {
+  items: { q: string; a: string }[];
+  judul?: string;
+  tone?: 'light' | 'dark';
+  limit?: number;
+}
+
+const tr = t(langDari(Astro.currentLocale));
+const { items, judul = tr('faq.title'), tone = 'light', limit = 6 } = Astro.props;
+const dark = tone === 'dark';
+const awal = items.slice(0, limit);
+const sisa = items.slice(limit);
+const id = 'faq-lainnya';
+---
+
+<section id="faq" aria-labelledby="faq-title" class:list={['scroll-mt-20', dark && 'bg-ink-900 text-white']}>
+  <div class="mx-auto max-w-3xl px-4 py-20 md:py-24">
+    <p class:list={['text-center text-sm font-semibold uppercase tracking-[0.2em]', dark ? 'text-brand-400' : 'text-brand-600']}>FAQ</p>
+    <h2 id="faq-title" class:list={['mt-3 text-center text-3xl font-bold tracking-tight md:text-4xl', !dark && 'text-ink-900']}>{judul}</h2>
+
+    <div class:list={['mt-10 border-y', dark ? 'border-white/10' : 'border-ink-100']}>
+      {
+        [awal, sisa].map((grup, g) =>
+          grup.length === 0 ? null : (
+            <div
+              id={g === 1 ? id : undefined}
+              hidden={g === 1}
+              class:list={['divide-y', dark ? 'divide-white/10' : 'divide-ink-100', g === 1 && ['border-t', dark ? 'border-white/10' : 'border-ink-100']]}
+            >
+              {grup.map(({ q, a }) => (
+                <details class="buka-tutup group py-5">
+                  <summary class:list={['flex cursor-pointer list-none items-center justify-between gap-6 font-semibold', !dark && 'text-ink-900']}>
+                    {q}
+                    <span
+                      class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-brand-400 text-brand-400 transition-transform duration-300 group-open:rotate-45"
+                      aria-hidden="true"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p class:list={['mt-3 pr-12', dark ? 'text-ink-300' : 'text-ink-600']}>{a}</p>
+                </details>
+              ))}
+            </div>
+          ),
+        )
+      }
+    </div>
+
+    {
+      sisa.length > 0 && (
+        <div class="mt-8 flex justify-center">
+          <button
+            type="button"
+            data-faq-toggle
+            aria-expanded="false"
+            aria-controls={id}
+            class:list={[
+              'group inline-flex items-center gap-3 rounded-full border py-1.5 pl-6 pr-1.5 text-sm font-semibold transition-colors',
+              dark ? 'border-white/20 hover:border-brand-400' : 'border-ink-200 text-ink-900 hover:border-brand-600',
+            ]}
+          >
+            <span data-label-buka>{tr('faq.more', { n: sisa.length })}</span>
+            <span data-label-tutup hidden>
+              {tr('faq.less')}
+            </span>
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-white" aria-hidden="true">
+              {/* Panah ke bawah; diputar 180° (menjadi ke atas) saat daftar terbuka. */}
+              <svg data-panah class="transition-transform duration-300" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </span>
+          </button>
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-faq-toggle]').forEach((btn) => {
+    const target = document.getElementById(btn.getAttribute('aria-controls') ?? '');
+    const section = btn.closest('section');
+    btn.addEventListener('click', () => {
+      const buka = btn.getAttribute('aria-expanded') !== 'true';
+      btn.setAttribute('aria-expanded', String(buka));
+      if (target) {
+        target.hidden = !buka;
+        // Animasi muncul (lihat .turun-masuk di global.css). Dilepas lagi agar bisa diputar ulang.
+        if (buka) {
+          target.classList.add('turun-masuk');
+          target.addEventListener('animationend', () => target.classList.remove('turun-masuk'), { once: true });
+        }
+      }
+      btn.querySelector<HTMLElement>('[data-label-buka]')!.hidden = buka;
+      btn.querySelector<HTMLElement>('[data-label-tutup]')!.hidden = !buka;
+      btn.querySelector('[data-panah]')?.classList.toggle('rotate-180', buka);
+      // Saat ditutup, kembali ke awal FAQ supaya pengunjung tidak "tertinggal" di bawah.
+      if (!buka && section && section.getBoundingClientRect().top < 0) section.scrollIntoView({ behavior: 'smooth' });
+    });
+  });
+</script>

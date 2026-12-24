@@ -1,0 +1,181 @@
+---
+// Isi halaman daftar artikel (dengan pagination), dipakai oleh:
+//   /blogs/, /blogs/2/, ...   (Indonesia, URL sama dengan web lama)
+//   /en/blog/, /en/blog/2/, ... (Inggris)
+// Halaman rute memanggil paginate() lalu meneruskan `page` ke komponen ini.
+import type { Page } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import KartuArtikel from '../KartuArtikel.astro';
+import CariArtikel from '../CariArtikel.astro';
+import type { ArtikelLokal } from '../../lib/content';
+import { langDari, beranda, tautan, t } from '../../i18n';
+
+interface Props {
+  page: Page<ArtikelLokal>;
+}
+
+const { page } = Astro.props;
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+
+const teks = {
+  id: {
+    judulTab: 'Artikel',
+    halaman: 'Halaman',
+    deskripsi: 'Artikel seputar konstruksi baja, gudang, dan pabrik dari Adiprana Steel.',
+    judul: 'Wawasan Konstruksi Baja',
+    subjudul: 'Panduan dan informasi seputar konstruksi baja, gudang, dan pabrik.',
+    kosong: 'Belum ada artikel yang dipublikasikan.',
+    navLabel: 'Halaman artikel',
+    sebelumnya: '← Sebelumnya',
+    berikutnya: 'Berikutnya →',
+    lompat: 'Lompat',
+    mundur: (s: number, n: number) => `Mundur ${s} halaman, ke halaman ${n}`,
+    maju: (s: number, n: number) => `Maju ${s} halaman, ke halaman ${n}`,
+  },
+  en: {
+    judulTab: 'Articles',
+    halaman: 'Page',
+    deskripsi: 'Articles on steel construction, warehouses, and factories from Adiprana Steel.',
+    judul: 'Steel Construction Insights',
+    subjudul: 'Guides and information on steel construction, warehouses, and factories.',
+    kosong: 'No articles have been published yet.',
+    navLabel: 'Article pages',
+    sebelumnya: '← Previous',
+    berikutnya: 'Next →',
+    lompat: 'Jump',
+    mundur: (s: number, n: number) => `Back ${s} pages, to page ${n}`,
+    maju: (s: number, n: number) => `Forward ${s} pages, to page ${n}`,
+  },
+}[lang];
+
+// Nomor halaman hanya di judul tab (<title>), tidak di judul besar halaman: judul tab yang berbeda
+// per halaman mencegah Google menganggap /blogs/2/, /blogs/3/, dst. sebagai judul kembar.
+const judul = page.currentPage === 1 ? teks.judulTab : `${teks.judulTab} - ${teks.halaman} ${page.currentPage}`;
+
+const hal = page.currentPage;
+const akhir = page.lastPage;
+const dasar = tautan(lang, '/blogs/')!;
+const urlHal = (n: number) => (n === 1 ? dasar : `${dasar}${n}/`);
+
+// Daftar nomor halaman: halaman pertama, terakhir, dan `sekitar` halaman di kiri-kanan
+// halaman aktif. Yang di antaranya diganti null (ditampilkan "…").
+function ringkas(sekitar: number) {
+  const hasil: (number | null)[] = [];
+  for (let n = 1; n <= akhir; n++) {
+    if (n === 1 || n === akhir || Math.abs(n - hal) <= sekitar) hasil.push(n);
+    else if (hasil.at(-1) !== null) hasil.push(null);
+  }
+  return hasil;
+}
+// Desktop: sampai 10 halaman semua nomor tampil, lebih dari itu ±2.
+// HP: selalu ±1 supaya muat satu baris.
+const nomorDesktop = ringkas(akhir <= 10 ? akhir : 2);
+const nomorHP = ringkas(1);
+
+// Tombol lompat hanya berguna bila ada nomor halaman yang disembunyikan ("…").
+// Kalau semua nomor tampil (contoh: desktop dengan 10 halaman), baris "Lompat" tidak ditampilkan.
+const lompatHP = nomorHP.includes(null);
+const lompatDesktop = nomorDesktop.includes(null);
+
+// Tombol lompat 5/10/20 halaman. Hanya muncul kalau halaman tujuannya ada.
+const langkah = [5, 10, 20];
+const lompatMundur = langkah.filter((s) => hal - s >= 1).reverse();
+const lompatMaju = langkah.filter((s) => hal + s <= akhir);
+const kelasLompat =
+  'flex h-9 min-w-12 items-center justify-center rounded-full border border-white/15 px-3 text-xs text-white/80 hover:border-brand-400 hover:text-white';
+---
+
+<BaseLayout title={judul} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.judulTab}
+    title={teks.judul}
+    subtitle={teks.subjudul}
+    crumbs={[{ label: tr('crumb.home'), href: beranda(lang) }]}
+    crumbLabel={teks.judulTab}
+  />
+  {/* Daftar artikel bergaya gelap seperti halaman lain; isi artikel sendiri tetap berlatar terang. */}
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      {page.data.length > 0 && <CariArtikel />}
+      {/* Disembunyikan oleh CariArtikel selama ada kata kunci, diganti hasil pencarian. */}
+      <div id="daftar-artikel">
+        {page.data.length === 0 && <p class="text-ink-300">{teks.kosong}</p>}
+        <ul class="grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+          {
+            page.data.map((a) => <KartuArtikel artikel={a} />)
+          }
+        </ul>
+
+        {
+          page.lastPage > 1 && (
+            <nav aria-label={teks.navLabel} class="mt-14 text-sm font-semibold">
+              {/*
+                Satu baris di desktop: ← Sebelumnya | nomor | Berikutnya →
+                Di HP (order-*): nomor di baris pertama, Sebelumnya/Berikutnya di bawahnya.
+              */}
+              <div class="flex flex-wrap items-center justify-center gap-2">
+                {page.url.prev && (
+                  <a href={page.url.prev} class="order-2 rounded-full border border-white/15 px-5 py-2.5 hover:border-brand-400 sm:order-none">
+                    {teks.sebelumnya}
+                  </a>
+                )}
+                {[
+                  { daftar: nomorHP, kelas: 'flex w-full sm:hidden' },
+                  { daftar: nomorDesktop, kelas: 'hidden sm:flex' },
+                ].map(({ daftar, kelas }) => (
+                  <div class:list={['order-1 items-center justify-center gap-2 sm:order-none', kelas]}>
+                    {daftar.map((n) =>
+                      n === null ? (
+                        <span class="flex h-10 w-6 items-center justify-center text-ink-400" aria-hidden="true">…</span>
+                      ) : (
+                        <a
+                          href={urlHal(n)}
+                          aria-current={n === hal ? 'page' : undefined}
+                          class:list={[
+                            'flex h-10 w-10 items-center justify-center rounded-full border',
+                            n === hal ? 'border-brand-600 bg-brand-600 text-white' : 'border-white/15 text-white/80 hover:border-brand-400 hover:text-white',
+                          ]}
+                        >
+                          {n}
+                        </a>
+                      ),
+                    )}
+                  </div>
+                ))}
+                {page.url.next && (
+                  <a href={page.url.next} class="order-3 rounded-full border border-white/15 px-5 py-2.5 hover:border-brand-400 sm:order-none">
+                    {teks.berikutnya}
+                  </a>
+                )}
+              </div>
+
+              {(lompatMundur.length > 0 || lompatMaju.length > 0) && (lompatHP || lompatDesktop) && (
+                <div
+                  class:list={[
+                    'mt-4 flex-wrap items-center justify-center gap-1.5 sm:gap-2',
+                    lompatHP ? 'flex' : 'hidden',
+                    lompatDesktop ? 'sm:flex' : 'sm:hidden',
+                  ]}
+                >
+                  <span class="w-full text-center text-xs font-medium uppercase tracking-[0.15em] text-ink-400 sm:mr-1 sm:w-auto">{teks.lompat}</span>
+                  {lompatMundur.map((s) => (
+                    <a href={urlHal(hal - s)} class={kelasLompat} aria-label={teks.mundur(s, hal - s)} title={`${teks.halaman} ${hal - s}`}>
+                      <span class="hidden sm:inline" aria-hidden="true">«&nbsp;</span>−{s}
+                    </a>
+                  ))}
+                  {lompatMaju.map((s) => (
+                    <a href={urlHal(hal + s)} class={kelasLompat} aria-label={teks.maju(s, hal + s)} title={`${teks.halaman} ${hal + s}`}>
+                      +{s}<span class="hidden sm:inline" aria-hidden="true">&nbsp;»</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </nav>
+          )
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>

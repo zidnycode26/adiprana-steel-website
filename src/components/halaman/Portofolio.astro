@@ -1,0 +1,80 @@
+---
+// Isi halaman daftar proyek, dipakai oleh /portofolio/ dan /en/projects/.
+import { Image } from 'astro:assets';
+import { gambar } from '../../lib/gambar';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import SubNav from '../SubNav.astro';
+import CTA from '../CTA.astro';
+import { getProyekLokal } from '../../lib/content';
+import { langDari, beranda, tautan, labelKategori, t } from '../../i18n';
+import fotoHeader from '../../assets/wp/2025-01-proyek-pembangunan-gedung-pt-kipi-1.webp';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+
+const teks = {
+  id: {
+    judulTab: 'Portofolio',
+    deskripsi: 'Portofolio proyek konstruksi baja Adiprana Steel: gudang, gedung, showroom, dan mess di Jakarta, Kalimantan, dan Indramayu.',
+    judul: 'Proyek yang Telah Kami Kerjakan',
+    subjudul: 'Gudang, gedung, showroom, hingga mess pekerja di berbagai wilayah Indonesia.',
+    kosong: 'Belum ada proyek yang dipublikasikan.',
+    ctaJudul: 'Punya Proyek Serupa?',
+    ctaTeks: 'Diskusikan kebutuhan konstruksi baja Anda dengan tim kami: gudang, pabrik, gedung, hingga struktur khusus.',
+  },
+  en: {
+    judulTab: 'Projects',
+    deskripsi: 'Steel construction projects by Adiprana Steel: warehouses, buildings, showrooms, and staff housing in Jakarta, Kalimantan, and Indramayu.',
+    judul: 'Projects We Have Delivered',
+    subjudul: 'Warehouses, buildings, showrooms, and staff housing across Indonesia.',
+    kosong: 'No projects have been published yet.',
+    ctaJudul: 'Planning a Similar Project?',
+    ctaTeks: 'Discuss your steel construction needs with our team: warehouses, factories, buildings, and special structures.',
+  },
+}[lang];
+
+const proyek = await getProyekLokal(lang);
+const induk = tautan(lang, '/portofolio/')!;
+---
+
+<BaseLayout title={teks.judulTab} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.judulTab}
+    title={teks.judul}
+    subtitle={teks.subjudul}
+    image={fotoHeader}
+    crumbs={[{ label: tr('crumb.home'), href: beranda(lang) }]}
+    crumbLabel={teks.judulTab}
+  >
+    <SubNav parent={induk} />
+  </PageHeader>
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      {proyek.length === 0 && <p class="text-ink-300">{teks.kosong}</p>}
+      <ul class="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          proyek.map((p) => (
+            // id = anchor web lama, supaya link lama seperti /portofolio/#Proyek-Mess-Pama tetap mendarat di kartu yang benar.
+            <li id={p.data.anchorLama} class="scroll-mt-24">
+              <a href={tautan(lang, `/portofolio/${p.id}/`) ?? undefined} class="group block">
+                <div class="aspect-[4/3] overflow-hidden bg-ink-800">
+                  <Image
+                    src={p.data.cover}
+                    alt={p.data.title}
+                    {...gambar.kartu2ke3Sm}
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <p class="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-brand-400">{labelKategori(lang, p.data.kategori)}</p>
+                <h2 class="mt-2 text-lg font-semibold leading-snug group-hover:text-brand-400">{p.data.title}</h2>
+                <p class="mt-1 text-sm text-ink-400">{[p.data.lokasi, p.data.tahun].filter(Boolean).join(' · ')}</p>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+  <CTA judul={teks.ctaJudul} teks={teks.ctaTeks} />
+</BaseLayout>

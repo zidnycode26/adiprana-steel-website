@@ -1,0 +1,29 @@
+// Konfigurasi Cloudflare Workers (static assets).
+// Docs: https://developers.cloudflare.com/workers/static-assets/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+
+  // HARUS sama dengan nama Worker di dashboard Cloudflare, kalau tidak build akan gagal.
+  "name": "adiprana-web",
+  "compatibility_date": "2026-12-09",
+
+  // Aktifkan alamat sementara https://adiprana-web.zidny-code26.workers.dev
+  // dan URL preview per-branch. Keduanya diberi noindex (lihat public/_headers).
+  // Setelah domain asli aktif, workers_dev bisa dimatikan (false).
+  "workers_dev": true,
+  "preview_urls": true,
+
+  // Situs 100% statis: tidak ada kode server ("main"). Semua dilayani langsung sebagai file (cepat & gratis).
+  // Kalau nanti butuh logika server (form kontak, status 410), tambahkan "main" + "run_worker_first".
+  // Contohnya ada di riwayat git (commit sebelum pindah ke adipranasteel.com).
+  "assets": {
+    // Hasil `npm run build` (Astro) yang di-upload ke Cloudflare.
+    "directory": "./dist",
+
+    // URL yang tidak ada -> tampilkan dist/404.html dengan status 404.
+    "not_found_handling": "404-page",
+
+    // /tentang-kami/ -> tentang-kami/index.html (cocok dengan trailingSlash: 'always' di Astro).
+    "html_handling": "auto-trailing-slash"
+  }
+}

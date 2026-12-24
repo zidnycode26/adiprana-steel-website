@@ -1,0 +1,209 @@
+---
+// Form minta penawaran (halaman Kontak, dua bahasa).
+//
+// Tahap sekarang (tanpa back-end): saat dikirim, isian disusun jadi satu pesan
+// WhatsApp yang rapi lalu WhatsApp dibuka di tab baru. Pengunjung tinggal menekan
+// "Kirim" di WhatsApp. Website tidak menyimpan data apa pun.
+//
+// Tahap berikutnya (back-end): ganti bagian "kirim" di <script> dengan
+// fetch('/api/penawaran', ...) ke Cloudflare Worker + Turnstile, yang meneruskan
+// isian ke email kantor. Markup form dan nama field (name="...") tetap sama.
+import { site } from '../data/site';
+import { layanan } from '../data/konten';
+import { layananEn } from '../data/konten-en';
+import { langDari } from '../i18n';
+
+const lang = langDari(Astro.currentLocale);
+
+const teks = {
+  id: {
+    nama: 'Nama',
+    perusahaan: 'Perusahaan',
+    telepon: 'No. WhatsApp / Telepon',
+    teleponContoh: '08xx-xxxx-xxxx',
+    email: 'Email',
+    layanan: 'Jenis layanan',
+    layananPilih: 'Pilih layanan',
+    layananLain: 'Lainnya / belum yakin',
+    lokasi: 'Lokasi proyek',
+    lokasiContoh: 'Kota / kabupaten',
+    luas: 'Perkiraan luas bangunan',
+    luasContoh: 'mis. 1.200 m²',
+    jadwal: 'Rencana mulai',
+    jadwalPilih: 'Pilih perkiraan waktu',
+    jadwalOpsi: ['Secepatnya (< 1 bulan)', '1–3 bulan lagi', '3–6 bulan lagi', 'Lebih dari 6 bulan', 'Belum pasti'],
+    pesan: 'Kebutuhan proyek',
+    pesanContoh: 'Contoh: gudang 30 × 40 m, tinggi 8 m, atap spandek, lahan sudah siap.',
+    opsional: '(opsional)',
+    catatan: 'Pesan dikirim lewat WhatsApp Anda; website tidak menyimpan data. Gambar kerja atau foto lokasi bisa dilampirkan langsung di chat.',
+    kirim: 'Kirim via WhatsApp',
+    noscript: 'Form ini memerlukan JavaScript. Silakan hubungi kami langsung lewat WhatsApp atau email di samping.',
+    // Dipakai script di browser.
+    js: {
+      pembuka: 'Halo Adiprana Steel, saya ingin meminta penawaran.',
+      kebutuhan: 'Kebutuhan',
+      label: { nama: 'Nama', perusahaan: 'Perusahaan', telepon: 'No. HP', email: 'Email', layanan: 'Layanan', lokasi: 'Lokasi proyek', luas: 'Perkiraan luas', jadwal: 'Rencana mulai' },
+      status: 'WhatsApp sudah dibuka dengan pesan Anda. Tekan "Kirim" di WhatsApp untuk mengirimkannya ke tim kami.',
+    },
+  },
+  en: {
+    nama: 'Name',
+    perusahaan: 'Company',
+    telepon: 'WhatsApp / Phone number',
+    teleponContoh: '+62 8xx-xxxx-xxxx',
+    email: 'Email',
+    layanan: 'Service',
+    layananPilih: 'Choose a service',
+    layananLain: 'Other / not sure yet',
+    lokasi: 'Project location',
+    lokasiContoh: 'City / regency',
+    luas: 'Estimated building area',
+    luasContoh: 'e.g. 1,200 m²',
+    jadwal: 'Planned start',
+    jadwalPilih: 'Choose a time frame',
+    jadwalOpsi: ['As soon as possible (< 1 month)', 'In 1–3 months', 'In 3–6 months', 'More than 6 months', 'Not decided yet'],
+    pesan: 'Project requirements',
+    pesanContoh: 'Example: warehouse 30 × 40 m, 8 m high, metal deck roof, site ready.',
+    opsional: '(optional)',
+    catatan: 'Your message is sent through your own WhatsApp; this website does not store any data. You can attach drawings or site photos in the chat.',
+    kirim: 'Send via WhatsApp',
+    noscript: 'This form needs JavaScript. Please contact us directly by WhatsApp or email.',
+    js: {
+      pembuka: 'Hello Adiprana Steel, I would like to request a quotation.',
+      kebutuhan: 'Requirements',
+      label: { nama: 'Name', perusahaan: 'Company', telepon: 'Phone', email: 'Email', layanan: 'Service', lokasi: 'Project location', luas: 'Estimated area', jadwal: 'Planned start' },
+      status: 'WhatsApp has opened with your message. Tap "Send" in WhatsApp to send it to our team.',
+    },
+  },
+}[lang];
+
+const pilihanLayanan = [...(lang === 'en' ? layananEn : layanan).map((l) => l.judul), teks.layananLain];
+
+const input =
+  'mt-2 block w-full rounded-xl border border-white/15 bg-ink-900 px-4 py-3 text-white placeholder:text-ink-400 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/40 [&:user-invalid]:border-brand-400';
+// Dropdown yang belum dipilih tampil abu-abu seperti placeholder.
+const select = `${input} [&:has(option[value='']:checked)]:text-ink-400 [&_option]:text-white`;
+const label = 'block text-sm font-medium text-ink-200';
+---
+
+<form id="form-penawaran" class="grid gap-5 sm:grid-cols-2" data-wa={site.contact.whatsapp} data-teks={JSON.stringify(teks.js)} novalidate>
+  <div>
+    <label for="fp-nama" class={label}>{teks.nama} <span class="text-brand-400">*</span></label>
+    <input id="fp-nama" name="nama" type="text" required autocomplete="name" maxlength="80" class={input} />
+  </div>
+  <div>
+    <label for="fp-perusahaan" class={label}>{teks.perusahaan} <span class="text-ink-400">{teks.opsional}</span></label>
+    <input id="fp-perusahaan" name="perusahaan" type="text" autocomplete="organization" maxlength="100" class={input} />
+  </div>
+  <div>
+    <label for="fp-telepon" class={label}>{teks.telepon} <span class="text-brand-400">*</span></label>
+    <input
+      id="fp-telepon"
+      name="telepon"
+      type="tel"
+      required
+      autocomplete="tel"
+      inputmode="tel"
+      pattern="[0-9+\(\)\-\s]{8,20}"
+      placeholder={teks.teleponContoh}
+      class={input}
+    />
+  </div>
+  <div>
+    <label for="fp-email" class={label}>{teks.email} <span class="text-ink-400">{teks.opsional}</span></label>
+    <input id="fp-email" name="email" type="email" autocomplete="email" maxlength="120" class={input} />
+  </div>
+  <div>
+    <label for="fp-layanan" class={label}>{teks.layanan} <span class="text-brand-400">*</span></label>
+    <select id="fp-layanan" name="layanan" required class={select}>
+      <option value="" disabled selected>{teks.layananPilih}</option>
+      {pilihanLayanan.map((p) => <option>{p}</option>)}
+    </select>
+  </div>
+  <div>
+    <label for="fp-lokasi" class={label}>{teks.lokasi} <span class="text-brand-400">*</span></label>
+    <input id="fp-lokasi" name="lokasi" type="text" required maxlength="100" placeholder={teks.lokasiContoh} class={input} />
+  </div>
+  <div>
+    <label for="fp-luas" class={label}>{teks.luas} <span class="text-ink-400">{teks.opsional}</span></label>
+    <input id="fp-luas" name="luas" type="text" inputmode="decimal" maxlength="40" placeholder={teks.luasContoh} class={input} />
+  </div>
+  <div>
+    <label for="fp-jadwal" class={label}>{teks.jadwal} <span class="text-ink-400">{teks.opsional}</span></label>
+    <select id="fp-jadwal" name="jadwal" class={select}>
+      <option value="" selected>{teks.jadwalPilih}</option>
+      {teks.jadwalOpsi.map((p) => <option>{p}</option>)}
+    </select>
+  </div>
+  <div class="sm:col-span-2">
+    <label for="fp-pesan" class={label}>{teks.pesan} <span class="text-brand-400">*</span></label>
+    <textarea id="fp-pesan" name="pesan" required rows="5" maxlength="1500" placeholder={teks.pesanContoh} class={input}></textarea>
+  </div>
+
+  <div class="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
+    <p class="text-xs leading-relaxed text-ink-400 sm:max-w-sm">{teks.catatan}</p>
+    <button
+      type="submit"
+      data-track="form-penawaran"
+      class="group inline-flex shrink-0 items-center gap-3 self-start rounded-full bg-brand-600 py-1.5 pl-6 pr-1.5 text-sm font-semibold text-white transition-colors hover:bg-brand-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950 sm:self-auto"
+    >
+      {teks.kirim}
+      <span class="flex h-8 w-8 items-center justify-center rounded-full bg-white text-brand-600 transition-transform group-hover:translate-x-0.5" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14M13 6l6 6-6 6"></path>
+        </svg>
+      </span>
+    </button>
+  </div>
+
+  <p id="fp-status" class="hidden rounded-xl border border-brand-400/40 bg-brand-600/10 px-4 py-3 text-sm text-ink-100 sm:col-span-2" role="status" aria-live="polite"></p>
+</form>
+
+<noscript>
+  <p class="mt-4 text-sm text-ink-300">{teks.noscript}</p>
+</noscript>
+
+<script>
+  type TeksJs = { pembuka: string; kebutuhan: string; label: Record<string, string>; status: string };
+
+  const form = document.getElementById('form-penawaran') as HTMLFormElement | null;
+  const status = document.getElementById('fp-status');
+  // Teks pesan sesuai bahasa halaman, dikirim dari server lewat atribut data-teks.
+  const teks: TeksJs = JSON.parse(form?.dataset.teks ?? '{}');
+
+  // Urutan baris di pesan WhatsApp. Field kosong dilewati.
+  const urutan = ['nama', 'perusahaan', 'telepon', 'email', 'layanan', 'lokasi', 'luas', 'jadwal'];
+
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    // Validasi bawaan browser: kalau ada yang belum benar, tampilkan pesannya
+    // dan fokus ke field pertama yang salah.
+    if (!form.checkValidity()) {
+      form.reportValidity();
+      return;
+    }
+
+    const data = new FormData(form);
+    const nilai = (k: string) => String(data.get(k) ?? '').trim();
+
+    const isi = urutan
+      .filter((k) => nilai(k))
+      .map((k) => `*${teks.label[k]}:* ${nilai(k)}`)
+      .join('\n');
+    const pesan = `${teks.pembuka}\n\n${isi}\n\n*${teks.kebutuhan}:*\n${nilai('pesan')}`;
+
+    // --- kirim (tahap WhatsApp) ---
+    const url = `https://wa.me/${form.dataset.wa}?text=${encodeURIComponent(pesan)}`;
+    // Tanpa 'noopener' di argumen: dengan itu window.open selalu mengembalikan null,
+    // jadi kita tidak bisa tahu apakah pop-up diblokir. Putuskan opener secara manual.
+    const tab = window.open(url, '_blank');
+    if (tab) tab.opener = null;
+    else window.location.href = url; // pop-up diblokir: buka di tab ini
+
+    if (status) {
+      status.textContent = teks.status;
+      status.classList.remove('hidden');
+    }
+  });
+</script>

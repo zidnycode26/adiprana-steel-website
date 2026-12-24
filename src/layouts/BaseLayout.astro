@@ -1,0 +1,123 @@
+---
+// Layout dasar untuk semua halaman (mirip komponen <App> pembungkus di React).
+import '../styles/global.css';
+import { Font } from 'astro:assets';
+import SEO from '../components/SEO.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { langDari } from '../i18n';
+
+type Props = import('../components/SEO.astro').Props & {
+  // true = header transparan di atas hero (hanya beranda).
+  headerOverlay?: boolean;
+};
+
+const { headerOverlay = false, ...seo } = Astro.props;
+// 'id' atau 'en', ditentukan dari URL (/en/... = Inggris).
+const lang = langDari(Astro.currentLocale);
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/png" href="/favicon.png" sizes="48x48" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <Font cssVariable="--font-poppins" preload={[{ weight: '400' }, { weight: '800' }]} />
+    <SEO {...seo} />
+  </head>
+  <body class="flex min-h-screen flex-col bg-white font-sans text-slate-800 antialiased">
+    <Header overlay={headerOverlay} />
+    <main id="konten" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+
+  </body>
+</html>
+
+<script>
+  // Cloudflare Web Analytics. Setara dengan snippet resmi dari dashboard, tetapi hanya dimuat
+  // bila halaman dibuka dari domain asli (analytics.hostnames di site.ts). Karena situsnya statis,
+  // HTML-nya sama persis di workers.dev dan di domain asli, jadi pengecekan domain harus
+  // dilakukan di browser. Nilai token & domain ikut dibundel dari site.ts saat build.
+  import { analytics } from '../data/site';
+
+  const { cloudflareToken: token, hostnames } = analytics;
+  if (token && hostnames.includes(location.hostname)) {
+    const s = document.createElement('script');
+    s.type = 'module';
+    s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    s.dataset.cfBeacon = JSON.stringify({ token });
+    document.body.append(s);
+  }
+</script>
+
+<script>
+  // Animasi "muncul saat digulir" untuk semua halaman (gaya CSS-nya di global.css: .muncul).
+  //
+  // Hampir semua halaman punya pola yang sama:
+  //   <main> > <section> (hero) + <section> > <div kontainer> > judul, paragraf, grid kartu ...
+  // Jadi script ini memilih sendiri elemen yang dianimasikan, tanpa perlu menandai setiap halaman:
+  // - hero (section pertama) dilewati, karena sudah punya animasi masuk sendiri (.hero-masuk);
+  // - isi kontainer tiap section muncul satu per satu saat digulir;
+  // - daftar berbentuk grid (kartu artikel, proyek, layanan) muncul per kartu, berurutan.
+  //
+  // IntersectionObserver = API browser yang memberi tahu saat elemen masuk layar,
+  // jauh lebih hemat daripada memeriksa posisi di setiap event scroll.
+  const kurangiGerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!kurangiGerak && 'IntersectionObserver' in window) {
+    const target: HTMLElement[] = [];
+
+    // Elemen yang tidak boleh disembunyikan: hiasan latar, dialog (lightbox), elemen yang tidak tampil.
+    const layak = (el: Element): el is HTMLElement =>
+      el instanceof HTMLElement && !el.matches('.absolute, script, style, template, dialog') && el.getClientRects().length > 0;
+
+    document.querySelectorAll('main > section:not(:first-child)').forEach((section) => {
+      let blok = [...section.children].filter(layak);
+      // Section yang isinya satu kontainer: yang dianimasikan isi kontainernya.
+      if (blok.length === 1 && blok[0].tagName === 'DIV' && blok[0].children.length > 1) {
+        blok = [...blok[0].children].filter(layak);
+      }
+      for (const el of blok) {
+        if (el.matches('ul.grid, ol.grid, ul.flex')) target.push(...[...el.children].filter(layak));
+        else target.push(el);
+      }
+    });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        // Elemen yang masuk layar bersamaan diberi jeda bertahap (0, 90, 180 ms, ...) supaya berurutan.
+        entries
+          .filter((e) => e.isIntersecting)
+          .forEach((e, i) => {
+            const el = e.target as HTMLElement;
+            el.style.setProperty('--tunda', `${Math.min(i, 5) * 90}ms`);
+            el.classList.add('terlihat');
+            observer.unobserve(el);
+            // Setelah selesai, kelas dilepas agar efek hover bawaan elemen kembali normal.
+            el.addEventListener(
+              'transitionend',
+              () => {
+                el.classList.remove('muncul', 'terlihat');
+                el.style.removeProperty('--tunda');
+              },
+              { once: true },
+            );
+          });
+      },
+      // -8%: elemen baru muncul setelah sedikit masuk layar, bukan tepat di tepi bawah.
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+
+    for (const el of target) {
+      // Yang sudah terlihat saat halaman dibuka tidak disembunyikan (menghindari kedip).
+      if (el.getBoundingClientRect().top < window.innerHeight) continue;
+      el.classList.add('muncul');
+      observer.observe(el);
+    }
+  }
+</script>

@@ -1,0 +1,38 @@
+---
+// Deretan logo klien. File logo ada di src/assets/klien/<nama>.webp.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { klien } from '../data/konten';
+import { langDari, t } from '../i18n';
+
+interface Props {
+  tone?: 'light' | 'dark'; // dark = di atas latar gelap (beranda)
+}
+const { tone = 'light' } = Astro.props;
+const dark = tone === 'dark';
+
+// import.meta.glob = impor semua file yang cocok sekaligus (fitur Vite), supaya Astro bisa mengoptimasinya.
+const files = import.meta.glob<{ default: ImageMetadata }>('../assets/klien/*.webp', { eager: true });
+const logo = (nama: string) => files[`../assets/klien/${nama}.webp`]?.default;
+---
+
+<section aria-labelledby="klien-title" class:list={['border-y', dark ? 'border-white/10 bg-ink-950' : 'border-ink-100 bg-white']}>
+  <div class="mx-auto max-w-6xl px-4 py-14">
+    <h2 id="klien-title" class:list={['text-center text-xs font-semibold uppercase tracking-[0.25em]', dark ? 'text-ink-400' : 'text-ink-500']}>
+      {t(langDari(Astro.currentLocale))('clients.trusted')}
+    </h2>
+    {/* Logo diberi kotak putih di latar gelap supaya warna aslinya tetap terbaca. */}
+    <ul class="mt-8 flex flex-wrap items-center justify-center gap-4">
+      {
+        klien.map((k) => {
+          const src = logo(k.logo);
+          return src ? (
+            <li class:list={['flex h-20 w-40 items-center justify-center rounded-md px-5 md:w-48', dark ? 'bg-white' : '']}>
+              <Image src={src} alt={k.nama} height={48} densities={[1, 2]} class="max-h-10 w-auto max-w-full object-contain md:max-h-12" />
+            </li>
+          ) : null;
+        })
+      }
+    </ul>
+  </div>
+</section>

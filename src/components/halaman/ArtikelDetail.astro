@@ -1,0 +1,136 @@
+---
+// Isi halaman artikel / landing page, dipakai oleh /[slug]/ dan /en/[slug]/.
+// Halaman rute memanggil getStaticPaths lalu meneruskan `id` artikel ke komponen ini.
+import { render } from 'astro:content';
+import { Image, getImage } from 'astro:assets';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CTA from '../CTA.astro';
+import PageHeader from '../PageHeader.astro';
+import KartuArtikel from '../KartuArtikel.astro';
+import DaftarIsi from '../DaftarIsi.astro';
+import KembaliKeAtas from '../KembaliKeAtas.astro';
+import { getArtikelLokal, artikelTerkait, formatTanggal } from '../../lib/content';
+import { site } from '../../data/site';
+import { langDari, beranda, tautan, t } from '../../i18n';
+
+interface Props {
+  id: string; // id artikel (nama file di src/content/artikel/, atau `slug` di frontmatter)
+}
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+const teks = {
+  id: { layanan: 'Layanan', artikel: 'Artikel', bacaJuga: 'Baca juga', terkait: 'Artikel Terkait', semua: 'Semua artikel' },
+  en: { layanan: 'Services', artikel: 'Articles', bacaJuga: 'Keep reading', terkait: 'Related Articles', semua: 'All articles' },
+}[lang];
+
+const semua = await getArtikelLokal(lang);
+const entry = semua.find((a) => a.id === Astro.props.id)!;
+// 3 artikel yang paling mirip (lihat artikelTerkait di src/lib/content.ts).
+const terkait = artikelTerkait(semua, entry.id);
+// headings = daftar heading di isi artikel (dipakai untuk daftar isi).
+const { Content, headings } = await render(entry.isi);
+const { title, description, pubDate, updatedDate, cover, coverAlt } = entry.data;
+
+// Gambar untuk Open Graph (preview saat link dibagikan di WA/medsos): JPG 1200px.
+const ogImage = cover ? (await getImage({ src: cover, width: 1200, format: 'jpg' })).src : undefined;
+
+// Landing page layanan (contoh: /jasa-konstruksi-baja/) tampil tanpa tanggal, dengan CTA,
+// dan structured data "Service" alih-alih "Article".
+const isLanding = entry.data.kategori === 'landing';
+const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
+const imageUrl = ogImage ? new URL(ogImage, Astro.site).href : undefined;
+
+const jsonLd = isLanding
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'Service',
+      name: title,
+      description,
+      serviceType: title,
+      areaServed: { '@type': 'Country', name: site.areaServed },
+      url: pageUrl,
+      ...(imageUrl ? { image: imageUrl } : {}),
+      provider: { '@type': 'GeneralContractor', name: site.name, url: lang === 'en' ? `${site.url}/en/` : site.url },
+    }
+  : {
+      '@context': 'https://schema.org',
+      '@type': entry.data.kategori === 'berita' ? 'NewsArticle' : 'Article',
+      headline: title,
+      description,
+      datePublished: pubDate.toISOString(),
+      ...(updatedDate ? { dateModified: updatedDate.toISOString() } : {}),
+      ...(imageUrl ? { image: imageUrl } : {}),
+      author: { '@type': 'Organization', name: site.name },
+      publisher: { '@type': 'Organization', name: site.name },
+      mainEntityOfPage: pageUrl,
+      inLanguage: lang,
+    };
+---
+
+<BaseLayout title={title} description={description} image={ogImage} type="article" jsonLd={jsonLd}>
+  <PageHeader
+    eyebrow={isLanding ? teks.layanan : teks.artikel}
+    title={title}
+    crumbs={[
+      { label: tr('crumb.home'), href: beranda(lang) },
+      isLanding ? { label: teks.layanan, href: tautan(lang, '/layanan/')! } : { label: teks.artikel, href: tautan(lang, '/blogs/')! },
+    ]}
+  >
+    {
+      !isLanding && (
+        <time datetime={pubDate.toISOString()} class="mt-5 block text-sm text-white/60">
+          {formatTanggal(pubDate, lang)}
+        </time>
+      )
+    }
+  </PageHeader>
+
+  {/* Isi artikel berlatar terang: teks panjang lebih nyaman dibaca. */}
+  <article class="bg-white">
+    <div class="mx-auto max-w-3xl px-4 py-16">
+      {
+        cover && (
+          <Image
+            src={cover}
+            alt={coverAlt ?? title}
+            widths={[400, 800, 1200]}
+            sizes="(min-width: 768px) 768px, 100vw"
+            loading="eager"
+            fetchpriority="high"
+            class="w-full"
+          />
+        )
+      }
+      {/* Daftar isi hanya untuk artikel; landing page layanan sudah punya alur sendiri. */}
+      {!isLanding && <DaftarIsi headings={headings} />}
+      {/* scroll-mt-24 = sisakan jarak setinggi header saat melompat ke sub-judul dari daftar isi. */}
+      <div class:list={['prose prose-slate max-w-none prose-headings:scroll-mt-24 prose-headings:tracking-tight prose-headings:text-ink-900 prose-a:text-brand-600 hover:prose-a:text-brand-700', cover && 'mt-12']}>
+        <Content />
+      </div>
+    </div>
+  </article>
+
+  {
+    terkait.length > 0 && (
+      <section aria-labelledby="terkait-title" class="bg-ink-950 text-white">
+        <div class="mx-auto max-w-6xl px-4 py-20 md:py-24">
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.bacaJuga}</p>
+          <div class="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <h2 id="terkait-title" class="text-3xl font-bold tracking-tight md:text-4xl">
+              {teks.terkait}
+            </h2>
+            <a href={tautan(lang, '/blogs/')} class="text-sm font-semibold underline decoration-white/40 underline-offset-8 hover:decoration-white">
+              {teks.semua} →
+            </a>
+          </div>
+          <ul class="mt-12 grid gap-x-8 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+            {terkait.map((a) => <KartuArtikel artikel={a} judul="h3" />)}
+          </ul>
+        </div>
+      </section>
+    )
+  }
+  <CTA />
+  <KembaliKeAtas />
+</BaseLayout>

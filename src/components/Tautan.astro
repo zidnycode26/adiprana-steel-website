@@ -1,0 +1,12 @@
+---
+// <a> bila ada href, <div> bila tidak. Dipakai untuk kartu yang tautannya bisa belum ada,
+// misalnya di versi Inggris sebelum halaman tujuannya diterjemahkan.
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = Omit<HTMLAttributes<'a'>, 'href'> & { href?: string | null };
+
+const { href, ...rest } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag href={href ?? undefined} {...rest}><slot /></Tag>

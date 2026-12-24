@@ -1,0 +1,275 @@
+---
+// Isi halaman Layanan, dipakai oleh /layanan/ dan /en/services/.
+// Isi kategori dari halaman /layanan/ web lama.
+// id section = anchor lama (#Konstruksi-Baja, dst.) yang ditautkan banyak artikel. Versi Inggris
+// memakai anchor yang sama supaya tautan /en/services/#Konstruksi-Baja juga berfungsi.
+import { Image } from 'astro:assets';
+import { gambar } from '../../lib/gambar';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import CTA from '../CTA.astro';
+import PillLink from '../PillLink.astro';
+import { layanan } from '../../data/konten';
+import { langDari, beranda, tautan, t } from '../../i18n';
+import fotoHeader from '../../assets/wp/2024-12-proyek-pembangunan-edc-kra-balikapapan-1.webp';
+import fotoBaja from '../../assets/wp/2024-12-proyek-pembangunan-mess-pama-2.webp';
+import fotoPabrik from '../../assets/wp/2025-01-proyek-pembangunan-gedung-pt-kipi-3.webp';
+import fotoGudang from '../../assets/wp/2024-12-proyek-pembangunan-warehouse-kra-1.webp';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+const en = lang === 'en';
+
+const teks = {
+  id: {
+    judulTab: 'Layanan Jasa Konstruksi Baja',
+    deskripsi:
+      'Adiprana Steel menawarkan layanan jasa konstruksi baja untuk rangka bangunan, pabrik, hingga gudang. Solusi kokoh dan tahan lama untuk semua proyek Anda.',
+    eyebrow: 'Layanan',
+    judul: 'Layanan Konstruksi Baja',
+    subjudul: 'Percayakan proyek konstruksi bangunan Anda pada Adiprana Steel: dari desain, fabrikasi, hingga pemasangan.',
+    navLabel: 'Kategori layanan',
+    kategori: 'Kategori',
+    selengkapnya: 'Selengkapnya',
+    prosesEyebrow: 'Proses Kerja',
+    prosesJudul: 'Dari Desain hingga Finishing.',
+    keuntunganEyebrow: 'Keuntungan',
+    keuntunganJudul: 'Keuntungan Menggunakan Jasa Adiprana Steel.',
+    proses: [
+      ['Perencanaan', 'Pembuatan desain struktur baja, perhitungan beban, dan pemilihan material.'],
+      ['Fabrikasi', 'Komponen baja diproduksi di workshop sesuai desain yang telah dibuat.'],
+      ['Pengangkutan', 'Komponen baja diangkut ke lokasi proyek.'],
+      ['Pemasangan', 'Komponen baja dirakit dan dipasang di lapangan.'],
+      ['Finishing', 'Pekerjaan finishing seperti pengecatan dan pemasangan atap.'],
+    ],
+    keuntungan: [
+      ['Jaminan Kualitas', 'Pengalaman dan pengetahuan luas dalam merancang dan membangun struktur baja.'],
+      ['Tepat Waktu', 'Dengan perencanaan yang matang, proyek konstruksi dapat diselesaikan tepat waktu.'],
+      ['Biaya Kompetitif', 'Penawaran harga yang kompetitif untuk setiap proyek.'],
+      ['Garansi', 'Garansi untuk pekerjaan konstruksi baja bangunan Anda.'],
+    ],
+    // Urutan sama dengan `layanan` di src/data/konten.ts.
+    kategoriIsi: [
+      {
+        navLabel: 'Konstruksi Baja',
+        judulPanjang: 'Konstruksi Rangka Baja',
+        intro:
+          'Kami menawarkan solusi lengkap untuk pembangunan struktur bangunan menggunakan material baja. Mulai dari desain, fabrikasi, hingga pemasangan, kami berkomitmen memberikan hasil berkualitas tinggi untuk gedung perkantoran, pabrik, hingga gudang. Konstruksi yang kami kerjakan meliputi konstruksi gedung, jembatan, dan tanggul.',
+        aplikasiJudul: 'Jenis-Jenis Rangka Baja',
+        aplikasi: [
+          ['Rangka Baja Berat', 'Profil baja besar dan tebal seperti H-beam dan I-beam, untuk pabrik, gudang, jembatan, hingga gedung bertingkat tinggi.'],
+          ['Rangka Baja Ringan LSF', 'Profil baja tipis yang ringan dan mudah dibentuk, untuk bangunan residensial, ruko, kantor kecil, dan komersial menengah.'],
+          ['Rangka Baja Struktur', 'Kolom, balok, dan rangka atap yang disambung menjadi satu kesatuan struktur, untuk rumah tinggal hingga bangunan industri.'],
+          ['Rangka Baja Cangkang', 'Pelat baja yang dibentuk melengkung, untuk bangunan berbentang lebar tanpa kolom seperti stadion dan gedung pertunjukan.'],
+        ],
+      },
+      {
+        navLabel: 'Konstruksi Pabrik',
+        judulPanjang: 'Konstruksi Baja Pabrik',
+        intro:
+          'Konstruksi baja adalah pilihan yang sangat populer dalam pembangunan pabrik modern. Kekuatan, daya tahan, dan fleksibilitas baja membuatnya ideal untuk menopang beban berat peralatan produksi, serta memungkinkan desain bangunan yang lebih luas dan tinggi.',
+        aplikasiJudul: 'Aplikasi Konstruksi Baja pada Pabrik',
+        aplikasi: [
+          ['Rangka Atap', 'Rangka atap yang kuat dan tahan lama.'],
+          ['Kolom & Balok', 'Penopang utama bangunan pabrik.'],
+          ['Tangga & Lantai', 'Tangga dan lantai baja yang kokoh.'],
+          ['Rangka Kran Industri', 'Rangka kran industri yang kuat dan tahan lama.'],
+        ],
+      },
+      {
+        navLabel: 'Konstruksi Gudang',
+        judulPanjang: 'Konstruksi Baja Gudang',
+        intro:
+          'Konstruksi baja telah menjadi pilihan utama dalam pembangunan gudang modern. Kekuatan, daya tahan, dan fleksibilitas baja membuatnya ideal untuk menopang beban berat barang yang disimpan, serta memungkinkan desain bangunan yang lebih luas dan tinggi.',
+        aplikasiJudul: 'Aplikasi Konstruksi Baja pada Gudang',
+        aplikasi: [
+          ['Rangka Atap', 'Rangka atap yang kuat dan tahan lama.'],
+          ['Kolom & Balok', 'Penopang utama bangunan gudang.'],
+          ['Lantai Mezzanine', 'Lantai tambahan untuk memaksimalkan ruang penyimpanan.'],
+          ['Rak Penyimpanan', 'Rangka baja sebagai dasar rak penyimpanan yang kuat.'],
+        ],
+      },
+    ],
+  },
+  en: {
+    judulTab: 'Steel Construction Services',
+    deskripsi:
+      'Adiprana Steel provides steel construction services for building frames, factories, and warehouses: strong, long-lasting solutions for your projects.',
+    eyebrow: 'Services',
+    judul: 'Steel Construction Services',
+    subjudul: 'Entrust your building project to Adiprana Steel: from design and fabrication to erection.',
+    navLabel: 'Service categories',
+    kategori: 'Category',
+    selengkapnya: 'Learn more',
+    prosesEyebrow: 'How We Work',
+    prosesJudul: 'From Design to Finishing.',
+    keuntunganEyebrow: 'Benefits',
+    keuntunganJudul: 'Why Work With Adiprana Steel.',
+    proses: [
+      ['Planning', 'Steel structure design, load calculations, and material selection.'],
+      ['Fabrication', 'Steel components are produced in our workshop according to the design.'],
+      ['Delivery', 'Steel components are transported to the project site.'],
+      ['Erection', 'Steel components are assembled and installed on site.'],
+      ['Finishing', 'Finishing work such as painting and roof installation.'],
+    ],
+    keuntungan: [
+      ['Quality Assurance', 'Broad experience and knowledge in designing and building steel structures.'],
+      ['On Schedule', 'With careful planning, construction projects can be completed on time.'],
+      ['Competitive Pricing', 'Competitive quotations for every project.'],
+      ['Warranty', 'A warranty for the steel construction work on your building.'],
+    ],
+    kategoriIsi: [
+      {
+        navLabel: 'Steel Construction',
+        judulPanjang: 'Steel Frame Construction',
+        intro:
+          'We offer complete solutions for building structures in steel. From design and fabrication to erection, we are committed to high-quality results for office buildings, factories, and warehouses. Our work includes buildings, bridges, and embankments.',
+        aplikasiJudul: 'Types of Steel Frames',
+        aplikasi: [
+          ['Heavy Steel Frames', 'Large, thick sections such as H-beams and I-beams, for factories, warehouses, bridges, and high-rise buildings.'],
+          ['Light Steel Framing (LSF)', 'Thin, light, easily formed sections for residential, shophouse, small office, and mid-size commercial buildings.'],
+          ['Structural Steel Frames', 'Columns, beams, and roof frames joined into a single structure, from homes to industrial buildings.'],
+          ['Steel Shell Structures', 'Curved steel plates for wide-span, column-free buildings such as stadiums and performance halls.'],
+        ],
+      },
+      {
+        navLabel: 'Factory Construction',
+        judulPanjang: 'Steel Factory Construction',
+        intro:
+          'Steel is a very popular choice for modern factory buildings. Its strength, durability, and flexibility make it ideal for supporting heavy production equipment and allow wider, taller building designs.',
+        aplikasiJudul: 'Steel Applications in Factories',
+        aplikasi: [
+          ['Roof Frames', 'Strong, durable roof framing.'],
+          ['Columns & Beams', 'The main supports of the factory building.'],
+          ['Stairs & Floors', 'Sturdy steel stairs and floors.'],
+          ['Industrial Crane Frames', 'Strong, durable frames for industrial cranes.'],
+        ],
+      },
+      {
+        navLabel: 'Warehouse Construction',
+        judulPanjang: 'Steel Warehouse Construction',
+        intro:
+          'Steel has become the first choice for modern warehouses. Its strength, durability, and flexibility make it ideal for carrying heavy stored goods and allow wider, taller building designs.',
+        aplikasiJudul: 'Steel Applications in Warehouses',
+        aplikasi: [
+          ['Roof Frames', 'Strong, durable roof framing.'],
+          ['Columns & Beams', 'The main supports of the warehouse building.'],
+          ['Mezzanine Floors', 'Additional floors to maximise storage space.'],
+          ['Storage Racks', 'Steel frames as a strong base for storage racking.'],
+        ],
+      },
+    ],
+  },
+}[lang];
+
+const foto = [fotoBaja, fotoPabrik, fotoGudang];
+// Tombol "Selengkapnya" menuju landing page layanan (artikel). Di versi Inggris hanya
+// tampil bila landing page itu sudah punya versi Inggris.
+const kategori = layanan.map((l, i) => ({
+  ...teks.kategoriIsi[i],
+  anchor: l.anchor,
+  nomor: i + 1,
+  foto: foto[i],
+  href: en ? tautan('en', l.href) : l.href,
+}));
+---
+
+<BaseLayout title={teks.judulTab} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.eyebrow}
+    title={teks.judul}
+    subtitle={teks.subjudul}
+    image={fotoHeader}
+    crumbs={[{ label: tr('crumb.home'), href: beranda(lang) }]}
+    crumbLabel={teks.eyebrow}
+  />
+
+  {/* Navigasi kategori: menempel di bawah header (top-16 = tinggi header). */}
+  <nav aria-label={teks.navLabel} class="sticky top-16 z-30 border-b border-white/10 bg-ink-950/95 backdrop-blur">
+    <ul class="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3 text-sm">
+      {
+        kategori.map((k) => (
+          <li>
+            <a href={`#${k.anchor}`} class="block whitespace-nowrap rounded-full border border-white/15 px-4 py-1.5 text-white/80 hover:border-brand-400 hover:text-white">
+              {k.navLabel}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+
+  {
+    kategori.map((k, i) => (
+      <section id={k.anchor} class:list={['scroll-mt-32 text-white', i % 2 === 1 ? 'bg-ink-900' : 'bg-ink-950']}>
+        <div class="mx-auto max-w-6xl px-4 py-24">
+          <div class="grid items-center gap-12 lg:grid-cols-2">
+            <div class:list={[i % 2 === 1 && 'lg:order-2']}>
+              <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">
+                {teks.kategori} {String(k.nomor).padStart(2, '0')}
+              </p>
+              <h2 class="mt-4 text-3xl font-bold leading-tight tracking-tight md:text-4xl">{k.judulPanjang}.</h2>
+              <p class="mt-6 text-ink-300">{k.intro}</p>
+              {k.href && (
+                <PillLink href={k.href} variant="outline" class="mt-8">
+                  {teks.selengkapnya}
+                </PillLink>
+              )}
+            </div>
+            <Image src={k.foto} alt={k.judulPanjang} {...gambar.setengah} class="aspect-[4/3] w-full object-cover" />
+          </div>
+
+          <h3 class="mt-20 text-xl font-semibold">{k.aplikasiJudul}</h3>
+          <ul class="mt-6 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            {k.aplikasi.map(([judul, isi]) => (
+              <li class="border-t border-white/10 pt-5">
+                <p class="font-semibold">{judul}</p>
+                <p class="mt-2 text-sm leading-relaxed text-ink-300">{isi}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    ))
+  }
+
+  {/* Proses kerja */}
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.prosesEyebrow}</p>
+      <h2 class="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{teks.prosesJudul}</h2>
+      <ol class="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
+        {
+          teks.proses.map(([judul, isi], i) => (
+            <li class="relative border-t-2 border-white/10 pt-6">
+              <span class="absolute -top-[2px] left-0 h-0.5 w-10 bg-brand-400" aria-hidden="true" />
+              <span class="text-4xl font-bold text-white/15">{String(i + 1).padStart(2, '0')}</span>
+              <p class="mt-3 text-lg font-semibold">{judul}</p>
+              <p class="mt-2 text-sm leading-relaxed text-ink-300">{isi}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  {/* Keuntungan */}
+  <section class="bg-ink-900 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.keuntunganEyebrow}</p>
+      <h2 class="mt-4 max-w-2xl text-3xl font-bold tracking-tight md:text-4xl">{teks.keuntunganJudul}</h2>
+      <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          teks.keuntungan.map(([judul, isi]) => (
+            <li class="border border-white/10 bg-ink-950 p-6">
+              <p class="text-lg font-semibold">{judul}</p>
+              <p class="mt-2 text-sm leading-relaxed text-ink-300">{isi}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <CTA />
+</BaseLayout>

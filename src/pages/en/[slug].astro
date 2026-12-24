@@ -1,0 +1,12 @@
+---
+// Artikel bahasa Inggris: /en/<nama-artikel>/. Hanya artikel yang punya file di
+// src/content/artikel-en/. Isinya di src/components/halaman/ArtikelDetail.astro.
+import ArtikelDetail from '../../components/halaman/ArtikelDetail.astro';
+import { getArtikelLokal } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getArtikelLokal('en')).map((a) => ({ params: { slug: a.id } }));
+}
+---
+
+<ArtikelDetail id={Astro.params.slug} />

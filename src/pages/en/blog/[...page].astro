@@ -1,0 +1,14 @@
+---
+// Daftar artikel bahasa Inggris: /en/blog/, /en/blog/2/, ...
+// Hanya artikel yang sudah diterjemahkan (src/content/artikel-en/).
+import type { GetStaticPaths } from 'astro';
+import DaftarArtikel from '../../../components/halaman/DaftarArtikel.astro';
+import { getArtikelLokal } from '../../../lib/content';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  const artikel = (await getArtikelLokal('en')).filter((a) => a.data.kategori !== 'landing');
+  return paginate(artikel, { pageSize: 15 });
+}) satisfies GetStaticPaths;
+---
+
+<DaftarArtikel page={Astro.props.page} />

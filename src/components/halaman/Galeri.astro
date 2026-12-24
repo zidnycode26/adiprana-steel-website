@@ -1,0 +1,221 @@
+---
+// Isi halaman Galeri, dipakai oleh /galeri/ dan /en/gallery/.
+// Galeri: semua foto dari portofolio (cover + galeri tiap proyek).
+// Foto baru cukup ditambahkan di file proyek (src/content/proyek/*.md), otomatis ikut tampil di sini.
+import { Image, getImage } from 'astro:assets';
+import { gambar } from '../../lib/gambar';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import SubNav from '../SubNav.astro';
+import CTA from '../CTA.astro';
+import { getProyekLokal } from '../../lib/content';
+import { langDari, beranda, tautan, t } from '../../i18n';
+import fotoHeader from '../../assets/wp/2024-12-proyek-pembangunan-warehouse-kra-5.webp';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+
+const teks = {
+  id: {
+    judulTab: 'Galeri Foto Proyek',
+    deskripsi: 'Galeri foto proyek konstruksi baja Adiprana Steel: proses pemasangan dan hasil pekerjaan gudang, gedung, showroom, dan mess.',
+    eyebrow: 'Galeri',
+    subjudul: 'Dokumentasi pekerjaan struktur baja kami di lapangan, dari pemasangan rangka hingga bangunan jadi.',
+    portofolio: 'Portofolio',
+    foto: 'foto',
+    saring: 'Saring foto per proyek',
+    semua: 'Semua',
+    lightbox: 'Foto proyek',
+    lihatProyek: 'Lihat proyek',
+    tutup: 'Tutup',
+    sebelumnya: 'Foto sebelumnya',
+    berikutnya: 'Foto berikutnya',
+    ctaJudul: 'Punya Proyek Serupa?',
+    ctaTeks: 'Diskusikan kebutuhan konstruksi baja Anda dengan tim kami.',
+  },
+  en: {
+    judulTab: 'Project Photo Gallery',
+    deskripsi: 'Photo gallery of Adiprana Steel construction projects: steel erection and finished warehouses, buildings, showrooms, and staff housing.',
+    eyebrow: 'Gallery',
+    subjudul: 'Documentation of our steel structure work on site, from frame erection to finished buildings.',
+    portofolio: 'Projects',
+    foto: 'photo',
+    saring: 'Filter photos by project',
+    semua: 'All',
+    lightbox: 'Project photo',
+    lihatProyek: 'View project',
+    tutup: 'Close',
+    sebelumnya: 'Previous photo',
+    berikutnya: 'Next photo',
+    ctaJudul: 'Planning a Similar Project?',
+    ctaTeks: 'Discuss your steel construction needs with our team.',
+  },
+}[lang];
+
+const proyek = await getProyekLokal(lang);
+const induk = tautan(lang, '/portofolio/')!;
+// Nama singkat untuk tombol filter: "Proyek Pembangunan Gedung PT KIPI" -> "Gedung PT KIPI".
+const namaSingkat = (judul: string) => judul.replace(/^Proyek (Pembangunan )?/, '');
+
+const foto = await Promise.all(
+  proyek.flatMap((p) =>
+    [p.data.cover, ...p.data.galeri].map(async (img, i) => ({
+      img,
+      // Versi besar untuk lightbox (maks. 1600 px; foto yang lebih kecil tidak diperbesar).
+      besar: (await getImage({ src: img, width: Math.min(img.width, 1600) })).src,
+      alt: `${p.data.title}, ${teks.foto} ${i + 1}`,
+      proyekId: p.id,
+      proyekJudul: p.data.title,
+      lokasi: p.data.lokasi ?? '',
+    })),
+  ),
+);
+---
+
+<BaseLayout title={teks.judulTab} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.eyebrow}
+    title={teks.judulTab}
+    subtitle={teks.subjudul}
+    image={fotoHeader}
+    crumbs={[
+      { label: tr('crumb.home'), href: beranda(lang) },
+      { label: teks.portofolio, href: induk },
+    ]}
+    crumbLabel={teks.eyebrow}
+  >
+    <SubNav parent={induk} />
+  </PageHeader>
+
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-20">
+      {/* Filter per proyek. Disembunyikan sampai JavaScript siap; tanpa JS semua foto tetap tampil. */}
+      <div id="galeri-filter" class="mb-10 hidden flex-wrap gap-2 text-sm" role="group" aria-label={teks.saring}>
+        <button type="button" data-filter="semua" aria-pressed="true" class="filter-btn">{teks.semua} ({foto.length})</button>
+        {
+          proyek.map((p) => (
+            <button type="button" data-filter={p.id} aria-pressed="false" class="filter-btn">
+              {namaSingkat(p.data.title)}
+            </button>
+          ))
+        }
+      </div>
+
+      {/* columns = tata letak "masonry": foto berbagai ukuran tersusun rapat tanpa dipotong. */}
+      <ul class="columns-2 gap-4 md:columns-3">
+        {
+          foto.map((f, i) => (
+            <li class="mb-4 break-inside-avoid" data-proyek={f.proyekId}>
+              <a
+                href={f.besar}
+                class="group relative block overflow-hidden bg-ink-800"
+                data-lightbox={i}
+                data-caption={f.proyekJudul}
+                data-lokasi={f.lokasi}
+                data-link={tautan(lang, `/portofolio/${f.proyekId}/`)}
+              >
+                <Image src={f.img} alt={f.alt} {...gambar.galeri} class="w-full transition-transform duration-500 group-hover:scale-105" />
+                <span class="absolute inset-x-0 bottom-0 translate-y-full bg-gradient-to-t from-ink-950 to-transparent p-4 text-sm font-semibold transition-transform group-hover:translate-y-0">
+                  {f.proyekJudul}
+                </span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {/* Lightbox: <dialog> bawaan HTML sudah menangani fokus, tombol Esc, dan latar gelap. */}
+  <dialog id="lightbox" class="m-auto max-h-none max-w-none bg-transparent p-0 text-white backdrop:bg-ink-950/95" aria-label={teks.lightbox}>
+    <div data-lb-area class="flex h-dvh w-screen flex-col items-center justify-center gap-4 p-4 md:p-10">
+      <img id="lb-img" src="" alt="" class="max-h-[78vh] max-w-full object-contain" />
+      <div class="flex w-full max-w-4xl items-center justify-between gap-4">
+        <div class="border-l-2 border-brand-400 pl-3">
+          <p id="lb-caption" class="font-semibold"></p>
+          <p class="text-sm text-white/60"><span id="lb-lokasi"></span> · <a id="lb-link" href="/" class="underline hover:text-white">{teks.lihatProyek}</a></p>
+        </div>
+        <p id="lb-count" class="text-sm text-white/60"></p>
+      </div>
+    </div>
+    <button type="button" data-lb="tutup" class="lb-btn right-4 top-4" aria-label={teks.tutup}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+    <button type="button" data-lb="prev" class="lb-btn left-2 top-1/2 -translate-y-1/2 md:left-6" aria-label={teks.sebelumnya}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    </button>
+    <button type="button" data-lb="next" class="lb-btn right-2 top-1/2 -translate-y-1/2 md:right-6" aria-label={teks.berikutnya}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
+  </dialog>
+
+  <CTA judul={teks.ctaJudul} teks={teks.ctaTeks} />
+</BaseLayout>
+
+<style>
+  @reference "../../styles/global.css";
+  .filter-btn {
+    @apply rounded-full border border-white/15 px-4 py-1.5 text-white/75 transition-colors hover:border-brand-400 hover:text-white;
+  }
+  .filter-btn[aria-pressed='true'] {
+    @apply border-brand-600 bg-brand-600 text-white;
+  }
+  .lb-btn {
+    @apply absolute flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-brand-600;
+  }
+</style>
+
+<script>
+  // Filter per proyek
+  const filterBar = document.getElementById('galeri-filter')!;
+  const items = [...document.querySelectorAll<HTMLLIElement>('[data-proyek]')];
+  filterBar.classList.replace('hidden', 'flex');
+  filterBar.addEventListener('click', (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-filter]');
+    if (!btn) return;
+    const f = btn.dataset.filter;
+    filterBar.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    items.forEach((li) => (li.hidden = f !== 'semua' && li.dataset.proyek !== f));
+  });
+
+  // Lightbox: navigasi hanya di antara foto yang sedang tampil (mengikuti filter).
+  const dialog = document.getElementById('lightbox') as HTMLDialogElement;
+  const img = document.getElementById('lb-img') as HTMLImageElement;
+  const caption = document.getElementById('lb-caption')!;
+  const lokasi = document.getElementById('lb-lokasi')!;
+  const link = document.getElementById('lb-link') as HTMLAnchorElement;
+  const count = document.getElementById('lb-count')!;
+  let list: HTMLAnchorElement[] = [];
+  let pos = 0;
+
+  const show = (i: number) => {
+    pos = (i + list.length) % list.length;
+    const a = list[pos];
+    img.src = a.href;
+    img.alt = a.querySelector('img')?.alt ?? '';
+    caption.textContent = a.dataset.caption ?? '';
+    lokasi.textContent = a.dataset.lokasi ?? '';
+    link.href = a.dataset.link ?? '/';
+    count.textContent = `${pos + 1} / ${list.length}`;
+  };
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-lightbox]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      list = [...document.querySelectorAll<HTMLAnchorElement>('li:not([hidden]) > [data-lightbox]')];
+      show(list.indexOf(a));
+      dialog.showModal();
+    }),
+  );
+  dialog.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const action = t.closest<HTMLElement>('[data-lb]')?.dataset.lb;
+    if (action === 'prev') show(pos - 1);
+    else if (action === 'next') show(pos + 1);
+    else if (action === 'tutup' || t === dialog || t.hasAttribute('data-lb-area')) dialog.close();
+  });
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') show(pos - 1);
+    if (e.key === 'ArrowRight') show(pos + 1);
+  });
+</script>

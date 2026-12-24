@@ -1,0 +1,136 @@
+---
+// Isi halaman Klien, dipakai oleh /klien/ dan /en/clients/.
+// Data klien di src/data/konten.ts (hanya yang sudah mengizinkan nama/logonya tampil).
+// Testimoni belum ada (form 5.4: kosong). Jangan diisi contoh: testimoni palsu menyesatkan pengunjung.
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import SubNav from '../SubNav.astro';
+import CTA from '../CTA.astro';
+import { klien, sektorPelanggan } from '../../data/konten';
+import { sektorPelangganEn, sektorKlienEn } from '../../data/konten-en';
+import { getProyekLokal } from '../../lib/content';
+import { langDari, beranda, tautan, t } from '../../i18n';
+import fotoHeader from '../../assets/wp/2024-12-proyek-pembangunan-ballroom-jasaraharja-3.webp';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+const en = lang === 'en';
+
+const teks = {
+  id: {
+    judulTab: 'Klien Kami',
+    deskripsi: 'Perusahaan dan instansi yang mempercayakan proyek konstruksi baja kepada Adiprana Steel, dari BUMN, kawasan industri, hingga otomotif.',
+    eyebrow: 'Klien',
+    subjudul: 'Perusahaan dan instansi yang mempercayakan proyek konstruksi baja kepada Adiprana Steel.',
+    tentang: 'Tentang Kami',
+    izin: 'Nama dan logo klien ditampilkan dengan izin.',
+    sektorEyebrow: 'Siapa yang Kami Layani',
+    sektorJudul: 'Dari Industri Besar hingga Perorangan.',
+    ctaJudul: 'Jadilah Klien Kami Berikutnya',
+    ctaTeks: 'Ceritakan kebutuhan proyek Anda dan konsultasikan gratis dengan tim ahli kami.',
+  },
+  en: {
+    judulTab: 'Our Clients',
+    deskripsi: 'Companies and institutions that have entrusted their steel construction projects to Adiprana Steel, from state-owned enterprises and industrial estates to the automotive sector.',
+    eyebrow: 'Clients',
+    subjudul: 'Companies and institutions that have entrusted their steel construction projects to Adiprana Steel.',
+    tentang: 'About Us',
+    izin: 'Client names and logos are shown with permission.',
+    sektorEyebrow: 'Who We Serve',
+    sektorJudul: 'From Large Industry to Private Clients.',
+    ctaJudul: 'Become Our Next Client',
+    ctaTeks: 'Tell us about your project and get a free consultation with our specialists.',
+  },
+}[lang];
+
+const files = import.meta.glob<{ default: ImageMetadata }>('../../assets/klien/*.webp', { eager: true });
+const logo = (nama: string) => files[`../../assets/klien/${nama}.webp`]?.default;
+
+const proyekById = new Map((await getProyekLokal(lang)).map((p) => [p.id, p]));
+const sektor = en ? sektorPelangganEn : sektorPelanggan;
+const keTentang = tautan(lang, '/tentang-kami/')!;
+---
+
+<BaseLayout title={teks.judulTab} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.eyebrow}
+    title={teks.judulTab}
+    subtitle={teks.subjudul}
+    image={fotoHeader}
+    crumbs={[
+      { label: tr('crumb.home'), href: beranda(lang) },
+      { label: teks.tentang, href: keTentang },
+    ]}
+    crumbLabel={teks.eyebrow}
+  >
+    <SubNav parent={keTentang} />
+  </PageHeader>
+
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <ul class="grid gap-6 sm:grid-cols-2">
+        {
+          klien.map((k) => {
+            const src = logo(k.logo);
+            const proyekKlien = k.proyek.map((id) => proyekById.get(id)).filter((p) => p !== undefined);
+            return (
+              <li class="flex flex-col border border-white/10 bg-ink-900">
+                <div class="flex h-36 items-center justify-center bg-white px-10">
+                  {src ? (
+                    <Image src={src} alt={k.nama} height={72} densities={[1, 2]} class="max-h-16 w-auto max-w-full object-contain" />
+                  ) : (
+                    <p class="text-center text-lg font-bold text-ink-900">{k.nama}</p>
+                  )}
+                </div>
+                <div class="flex flex-1 flex-col p-6">
+                  <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-400">{en ? (sektorKlienEn[k.sektor] ?? k.sektor) : k.sektor}</p>
+                  <h2 class="mt-2 text-lg font-semibold">{k.nama}</h2>
+                  {proyekKlien.length > 0 && (
+                    <ul class="mt-4 space-y-2 border-t border-white/10 pt-4 text-sm">
+                      {proyekKlien.map((p) => (
+                        <li>
+                          <a href={tautan(lang, `/portofolio/${p.id}/`) ?? undefined} class="group flex items-center justify-between gap-4 text-ink-300 hover:text-white">
+                            <span>
+                              {p.data.title}
+                              {p.data.lokasi && <span class="text-ink-400"> · {p.data.lokasi}</span>}
+                            </span>
+                            <span class="text-brand-400 transition-transform group-hover:translate-x-1" aria-hidden="true">
+                              →
+                            </span>
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </li>
+            );
+          })
+        }
+      </ul>
+      <p class="mt-8 text-sm text-ink-400">{teks.izin}</p>
+    </div>
+  </section>
+
+  <section class="bg-ink-900 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.sektorEyebrow}</p>
+      <h2 class="mt-4 max-w-2xl text-3xl font-bold tracking-tight md:text-4xl">{teks.sektorJudul}</h2>
+      <ul class="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          sektor.map((s, i) => (
+            <li class="border-t border-white/10 pt-6">
+              <span class="text-sm font-semibold text-brand-400">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="mt-3 text-lg font-semibold">{s.judul}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-ink-300">{s.teks}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <CTA judul={teks.ctaJudul} teks={teks.ctaTeks} />
+</BaseLayout>

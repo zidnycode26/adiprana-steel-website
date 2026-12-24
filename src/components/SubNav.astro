@@ -1,0 +1,47 @@
+---
+// Tombol navigasi antar halaman dalam satu grup menu, misalnya Tentang Kami → Profil, Klien, Karier.
+// Isinya diambil dari submenu (children) di src/data/site.ts, jadi selalu sama dengan dropdown header.
+// Dipakai di dalam <PageHeader> (slot), contoh: <SubNav parent="/tentang-kami/" />
+import { langDari, navFor, t } from '../i18n';
+
+interface Props {
+  parent: string; // href menu induk, contoh '/tentang-kami/'
+}
+
+const { parent } = Astro.props;
+const lang = langDari(Astro.currentLocale);
+const induk = navFor(lang).find((n) => n.href === parent);
+const items = induk?.children ?? [];
+const current = Astro.url.pathname;
+---
+
+{
+  items.length > 0 && (
+    <nav aria-label={t(lang)('subnav.label', { induk: induk?.label ?? '' })} class="mt-10">
+      <ul class="flex flex-wrap gap-2 text-sm font-semibold">
+        {items.map((item) => {
+          const aktif = current === item.href;
+          return (
+            <li>
+              <a
+                href={item.href}
+                aria-current={aktif ? 'page' : undefined}
+                class:list={[
+                  'group inline-flex items-center gap-2 rounded-full border px-5 py-2.5 transition-colors',
+                  aktif ? 'border-brand-600 bg-brand-600 text-white' : 'border-white/25 bg-ink-950/40 text-white/85 backdrop-blur hover:border-brand-400 hover:text-white',
+                ]}
+              >
+                {item.label}
+                {!aktif && (
+                  <svg class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  )
+}

@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/*
+  Design token. Semua warna situs berasal dari sini: ganti nilainya, seluruh halaman ikut berubah.
+  - brand: merah dari logo Adiprana Steel (#A12C2D, diambil dari file logo web lama).
+    Form melarang warna terang (kuning, pink), jadi tint muda dipakai hemat.
+  - ink: abu-abu gelap kebiruan untuk latar gelap dan teks judul.
+  Sementara: sesuaikan lagi setelah panduan brand resmi diterima (form bagian 9).
+*/
+@theme {
+  --color-brand-50: #fdf4f3;
+  --color-brand-100: #fbe6e5;
+  --color-brand-200: #f6c7c5;
+  --color-brand-300: #ee9895;
+  --color-brand-400: #e5534f; /* aksen di atas latar gelap (kontras 5,2:1 di ink-950) */
+  --color-brand-500: #c63834;
+  --color-brand-600: #a12c2d; /* warna utama = merah logo. Tombol, link (kontras 7,2:1 dengan putih) */
+  --color-brand-700: #862425;
+  --color-brand-800: #6c1e1f;
+  --color-brand-900: #4f1617;
+  --color-brand-950: #2d0b0b;
+
+  --color-ink-50: #f6f6f7;
+  --color-ink-100: #e7e7ea;
+  --color-ink-200: #cfd0d4;
+  --color-ink-300: #a9abb1;
+  --color-ink-400: #7d8088;
+  --color-ink-500: #5d6068;
+  --color-ink-600: #464950;
+  --color-ink-700: #33353b;
+  --color-ink-800: #222327;
+  --color-ink-900: #161619;
+  --color-ink-950: #0d0d0f;
+
+  /* --font-poppins diisi oleh Fonts API Astro (lihat astro.config.mjs), file font di-host sendiri. */
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+}
+
+/*
+  ============ Animasi ============
+  Semua animasi otomatis mati bila pengunjung menyalakan "kurangi gerakan"
+  (prefers-reduced-motion) di pengaturan HP/komputernya. Ini penting untuk aksesibilitas:
+  sebagian orang pusing melihat gerakan di layar.
+*/
+
+/*
+  1. Transisi antar halaman (View Transitions bawaan browser, tanpa JavaScript).
+  Saat pindah halaman, browser mengambil "foto" halaman lama lalu memudarkannya ke halaman baru.
+  Didukung Chrome, Edge, dan Safari versi baru; browser lain tetap pindah halaman seperti biasa.
+*/
+@view-transition {
+  navigation: auto;
+}
+
+/* Latar dasar gelap, supaya di tengah transisi tidak ada kilatan putih. */
+html {
+  background-color: var(--color-ink-950);
+}
+
+/* Header diberi nama sendiri: ia tidak ikut memudar, tetap diam di atas selama transisi. */
+#site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-old(root) {
+  animation: 180ms ease-out both halaman-keluar;
+}
+::view-transition-new(root) {
+  animation: 420ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both halaman-masuk;
+}
+
+@keyframes halaman-keluar {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes halaman-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* 2. Hero: judul, teks, dan tombol naik satu per satu saat halaman dibuka. */
+.hero-masuk > * {
+  animation: naik-masuk 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hero-masuk > :nth-child(2) {
+  animation-delay: 80ms;
+}
+.hero-masuk > :nth-child(3) {
+  animation-delay: 160ms;
+}
+.hero-masuk > :nth-child(4) {
+  animation-delay: 240ms;
+}
+.hero-masuk > :nth-child(n + 5) {
+  animation-delay: 320ms;
+}
+
+@keyframes naik-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* Foto hero perlahan "mundur" (zoom out halus), memberi kesan hidup tanpa mengganggu. */
+.hero-gambar {
+  animation: gambar-mundur 1800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes gambar-mundur {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+/*
+  3. Muncul saat digulir. Kelas .muncul dipasang oleh script di BaseLayout hanya pada konten
+  yang masih di bawah layar. Tanpa JavaScript, kelas ini tidak pernah ada, jadi konten tetap tampil.
+  --tunda = jeda kecil supaya kartu-kartu dalam satu baris muncul berurutan.
+*/
+.muncul {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--tunda, 0ms),
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--tunda, 0ms);
+}
+.muncul.terlihat {
+  opacity: 1;
+  transform: none;
+}
+
+/*
+  4. Buka-tutup <details> (FAQ, lowongan Karier, daftar isi artikel di HP): pasang kelas .buka-tutup.
+  ::details-content = "kotak isi" <details> (semua selain <summary>). Tingginya ditransisikan dari 0
+  ke auto; interpolate-size: allow-keywords yang membuat "auto" bisa dianimasikan.
+  content-visibility ... allow-discrete = isi baru benar-benar disembunyikan setelah animasi tutup selesai.
+  @supports: hanya aktif di browser yang mendukung keduanya. Browser lain tetap buka-tutup seperti biasa,
+  hanya tanpa animasi (bukan animasi setengah jadi).
+*/
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  @media (prefers-reduced-motion: no-preference) {
+    .buka-tutup {
+      interpolate-size: allow-keywords;
+    }
+    .buka-tutup::details-content {
+      block-size: 0;
+      opacity: 0;
+      /* hidden (bukan clip): membuat kotak tersendiri, supaya margin isi tidak "bocor" keluar dan
+         menyebabkan lompatan kecil di akhir animasi. */
+      overflow: hidden;
+      transition:
+        block-size 450ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 300ms ease,
+        content-visibility 450ms allow-discrete;
+    }
+    .buka-tutup[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+}
+
+/* 5. Daftar yang dimunculkan tombol (contoh: "pertanyaan lainnya" di FAQ). Kelas dipasang oleh script. */
+@keyframes turun-masuk {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.turun-masuk {
+  animation: turun-masuk 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turun-masuk {
+    animation: none;
+  }
+  @view-transition {
+    navigation: none;
+  }
+  .hero-masuk > *,
+  .hero-gambar {
+    animation: none;
+  }
+}

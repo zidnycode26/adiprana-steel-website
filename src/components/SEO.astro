@@ -1,0 +1,86 @@
+---
+// Semua tag SEO di <head>: title, description, canonical, Open Graph, Twitter, JSON-LD.
+import { site } from '../data/site';
+import { langDari, padanan, t } from '../i18n';
+
+const lang = langDari(Astro.currentLocale);
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+// Gambar pratinjau saat link dibagikan (WhatsApp, LinkedIn, Facebook) untuk halaman tanpa
+// gambar sendiri. Ukuran standar 1200x630, format JPEG ±65 KB: WhatsApp sering tidak
+// menampilkan pratinjau bila gambarnya terlalu besar (di atas ±300 KB).
+// Dibuat dari template HTML (logo + foto proyek + tagline). Ganti filenya di public/
+// bila kantor punya desain resmi; ukurannya harus tetap 1200x630.
+const gambarDefault = {
+  id: '/og-default.jpg',
+  en: '/og-default-en.jpg',
+};
+
+const {
+  title,
+  description = t(lang)('site.description'),
+  image,
+  type = 'website',
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | ${site.shortName}` : site.name;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const imageUrl = new URL(image ?? gambarDefault[lang], Astro.site);
+// Ukuran & teks alt hanya diketahui pasti untuk gambar default.
+const imageAlt = image ? undefined : `${site.name}: ${t(lang)('site.tagline')}`;
+
+// hreflang: memberi tahu Google versi bahasa lain dari halaman ini.
+// Hanya dipasang bila kedua versi ada. x-default = versi untuk bahasa lain (Indonesia).
+const versi = padanan(Astro.url.pathname);
+const alternatif = versi.id && versi.en ? { id: versi.id, en: versi.en } : null;
+---
+
+<title>{fullTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+{noindex && <meta name="robots" content="noindex, nofollow" />}
+{
+  alternatif && (
+    <>
+      <link rel="alternate" hreflang="id" href={new URL(alternatif.id, Astro.site)} />
+      <link rel="alternate" hreflang="en" href={new URL(alternatif.en, Astro.site)} />
+      <link rel="alternate" hreflang="x-default" href={new URL(alternatif.id, Astro.site)} />
+    </>
+  )
+}
+
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={site.name} />
+<meta property="og:locale" content={lang === 'en' ? 'en_US' : site.locale} />
+<meta property="og:title" content={fullTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={imageUrl} />
+{
+  imageAlt && (
+    <>
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:type" content="image/jpeg" />
+      <meta property="og:image:alt" content={imageAlt} />
+    </>
+  )
+}
+
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={fullTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+{imageAlt && <meta name="twitter:image:alt" content={imageAlt} />}
+
+{jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}

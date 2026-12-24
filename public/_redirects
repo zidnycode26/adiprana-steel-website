@@ -1,0 +1,66 @@
+# Redirect 301 dari URL WordPress lama (adipranasteel.com) ke URL baru.
+# Format Cloudflare Workers static assets: <dari> <ke> <status>
+# Docs: https://developers.cloudflare.com/workers/static-assets/redirects/
+# Dibaca dari atas ke bawah, aturan pertama yang cocok menang. Peta lengkap: docs/old-site-urls.csv
+#
+# Sebagian besar URL lama TIDAK perlu redirect karena sengaja dibuat sama:
+#   /, /tentang-kami/, /layanan/, /portofolio/, /blogs/ (+ /blogs/2/ s.d. /blogs/10/), /kontak/, dan 150 artikel di root.
+
+# --- Detail portofolio (slug lama tidak deskriptif -> slug baru) ---
+/portofolio-1/      /portofolio/ballroom-jasa-raharja/          301
+/portofolio-1       /portofolio/ballroom-jasa-raharja/          301
+/1-2/               /portofolio/renovasi-gudang-nawasena-bpsp/  301
+/1-2                /portofolio/renovasi-gudang-nawasena-bpsp/  301
+
+# --- Halaman daftar artikel lama /blogs/11/ s.d. /blogs/25/ ---
+# Web lama menampilkan 6 artikel per halaman (25 halaman); web baru 15 per halaman (10 halaman).
+# Setiap halaman lama diarahkan ke halaman baru yang memuat artikel yang kurang lebih sama:
+# halaman baru = floor((halaman lama - 1) x 6 / 15) + 1. Halaman 2-10 tetap ada, jadi tidak perlu redirect.
+/blogs/11/          /blogs/5/  301
+/blogs/11           /blogs/5/  301
+/blogs/12/          /blogs/5/  301
+/blogs/12           /blogs/5/  301
+/blogs/13/          /blogs/5/  301
+/blogs/13           /blogs/5/  301
+/blogs/14/          /blogs/6/  301
+/blogs/14           /blogs/6/  301
+/blogs/15/          /blogs/6/  301
+/blogs/15           /blogs/6/  301
+/blogs/16/          /blogs/7/  301
+/blogs/16           /blogs/7/  301
+/blogs/17/          /blogs/7/  301
+/blogs/17           /blogs/7/  301
+/blogs/18/          /blogs/7/  301
+/blogs/18           /blogs/7/  301
+/blogs/19/          /blogs/8/  301
+/blogs/19           /blogs/8/  301
+/blogs/20/          /blogs/8/  301
+/blogs/20           /blogs/8/  301
+/blogs/21/          /blogs/9/  301
+/blogs/21           /blogs/9/  301
+/blogs/22/          /blogs/9/  301
+/blogs/22           /blogs/9/  301
+/blogs/23/          /blogs/9/  301
+/blogs/23           /blogs/9/  301
+/blogs/24/          /blogs/10/  301
+/blogs/24           /blogs/10/  301
+/blogs/25/          /blogs/10/  301
+/blogs/25           /blogs/10/  301
+
+# --- Arsip & feed WordPress ---
+/category/*         /blogs/  301
+/2025/*             /blogs/  301
+/2026/*             /blogs/  301
+/feed/              /blogs/  301
+/feed               /blogs/  301
+/comments/feed/     /blogs/  301
+/:slug/feed/        /:slug/  301
+
+# --- Sitemap WordPress lama (Yoast/ThinkRank) -> sitemap baru ---
+# Kalau alamat lama masih terdaftar di Google Search Console, Google mengikuti 301 ini
+# dan tetap menemukan sitemap baru (bukan error 404).
+/sitemap_index.xml  /sitemap-index.xml  301
+/sitemap.xml        /sitemap-index.xml  301
+/wp-sitemap.xml     /sitemap-index.xml  301
+/post-sitemap.xml   /sitemap-index.xml  301
+/page-sitemap.xml   /sitemap-index.xml  301

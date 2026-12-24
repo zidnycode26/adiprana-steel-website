@@ -1,0 +1,234 @@
+---
+// Kotak cari artikel di halaman daftar artikel (/blogs/ dan /en/blog/, semua halaman pagination).
+//
+// Cara kerja (semuanya di browser, tanpa server):
+// 1. Saat kotak cari pertama kali dipakai, script mengunduh indeks JSON (src/lib/indeks-artikel.ts).
+// 2. Setiap kali pengunjung mengetik, artikel dicocokkan dengan kata-kata yang diketik: setiap kata
+//    harus cocok dengan AWAL sebuah kata di judul, ringkasan, atau sub-judul ("gud" cocok dengan "gudang").
+// 3. Hasil diurutkan: cocok di judul paling berbobot, lalu ringkasan, lalu sub-judul. Jika kata cocok
+//    dengan sub-judul, hasilnya juga menautkan langsung ke bagian itu di dalam artikel.
+// 4. Selama ada kata kunci, daftar artikel biasa (#daftar-artikel) disembunyikan dan diganti hasil.
+//    Kata kunci disimpan di URL (?q=...), jadi hasil pencarian bisa dibagikan atau di-refresh.
+//
+// Tanpa JavaScript, form tetap berupa form biasa (GET ke halaman 1), daftar artikel tetap tampil.
+import { langDari, tautan } from '../i18n';
+
+const lang = langDari(Astro.currentLocale);
+const dasar = tautan(lang, '/blogs/')!;
+const indeks = `${dasar}indeks.json`;
+
+const teks = {
+  id: {
+    label: 'Cari artikel',
+    contoh: 'Cari artikel, misalnya "gudang" atau "biaya"',
+    js: {
+      memuat: 'Memuat…',
+      hasil: '{n} artikel cocok dengan "{q}"',
+      hasil1: '1 artikel cocok dengan "{q}"',
+      kosong: 'Tidak ada artikel yang cocok dengan "{q}". Coba kata lain yang lebih umum.',
+      gagal: 'Pencarian gagal dimuat. Muat ulang halaman, lalu coba lagi.',
+      bagian: 'Bagian',
+    },
+  },
+  en: {
+    label: 'Search articles',
+    contoh: 'Search articles, e.g. "warehouse" or "cost"',
+    js: {
+      memuat: 'Loading…',
+      hasil: '{n} articles match "{q}"',
+      hasil1: '1 article matches "{q}"',
+      kosong: 'No articles match "{q}". Try a more general word.',
+      gagal: 'Search could not be loaded. Reload the page and try again.',
+      bagian: 'Section',
+    },
+  },
+}[lang];
+---
+
+<div class="mb-14">
+  <form id="cari-artikel" role="search" action={dasar} method="get" data-indeks={indeks} data-teks={JSON.stringify(teks.js)} class="relative max-w-xl">
+    <label for="cari-input" class="sr-only">{teks.label}</label>
+    <svg class="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"></circle>
+      <path d="M20 20l-3.5-3.5"></path>
+    </svg>
+    <input
+      id="cari-input"
+      name="q"
+      type="search"
+      autocomplete="off"
+      enterkeyhint="search"
+      placeholder={teks.contoh}
+      class="w-full rounded-full border border-white/15 bg-white/5 py-3.5 pl-12 pr-5 text-sm text-white transition-colors placeholder:text-ink-400 hover:border-white/30 focus:border-brand-400"
+    />
+  </form>
+  {/* role="status" = pembaca layar membacakan perubahan teks ini (jumlah hasil). */}
+  <p id="cari-status" role="status" class="mt-5 text-sm text-ink-300 empty:hidden"></p>
+  <ol id="cari-daftar" hidden class="mt-8 divide-y divide-white/10 border-y border-white/10"></ol>
+</div>
+
+<script>
+  interface Item {
+    u: string;
+    j: string;
+    r: string;
+    t: string;
+    h: [string, string][];
+  }
+
+  const form = document.getElementById('cari-artikel') as HTMLFormElement;
+  const input = document.getElementById('cari-input') as HTMLInputElement;
+  const status = document.getElementById('cari-status')!;
+  const daftar = document.getElementById('cari-daftar')!;
+  const asli = document.getElementById('daftar-artikel');
+  const teks = JSON.parse(form.dataset.teks!) as Record<string, string>;
+  const isi = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
+
+  // Huruf kecil, tanpa aksen, dan panjang tetap sama dengan teks aslinya (1 huruf -> 1 huruf),
+  // supaya posisi kata yang cocok bisa langsung dipakai untuk menandai teks asli.
+  const normal = (s: string) => [...s].map((c) => c.normalize('NFD')[0].toLowerCase()[0]).join('');
+  const kataDari = (q: string) => [...new Set(normal(q).split(/[^\p{L}\p{N}]+/u).filter(Boolean))];
+  const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // Posisi [awal, akhir] setiap kata kunci yang cocok dengan awal sebuah kata di `teks`.
+  function posisi(teksAsli: string, kata: string[]) {
+    const n = normal(teksAsli);
+    const hasil: [number, number][] = [];
+    for (const k of kata) {
+      const re = new RegExp(`(^|[^\\p{L}\\p{N}])(${escape(k)})`, 'gu');
+      for (const m of n.matchAll(re)) hasil.push([m.index! + m[1].length, m.index! + m[1].length + k.length]);
+    }
+    return hasil.sort((a, b) => a[0] - b[0]);
+  }
+  const cocok = (teksAsli: string, k: string) => posisi(teksAsli, [k]).length > 0;
+
+  // Teks dengan kata yang cocok dibungkus <mark>. Dibangun dengan node DOM (bukan innerHTML),
+  // jadi isi indeks tidak pernah dijalankan sebagai HTML.
+  function sorot(teksAsli: string, kata: string[]) {
+    const frag = document.createDocumentFragment();
+    let i = 0;
+    for (const [a, b] of posisi(teksAsli, kata)) {
+      if (a < i) continue;
+      frag.append(teksAsli.slice(i, a));
+      const mark = document.createElement('mark');
+      mark.className = 'rounded-sm bg-brand-400/25 text-inherit';
+      mark.textContent = teksAsli.slice(a, b);
+      frag.append(mark);
+      i = b;
+    }
+    frag.append(teksAsli.slice(i));
+    return frag;
+  }
+
+  function cari(items: Item[], kata: string[]) {
+    const hasil: { item: Item; skor: number; urutan: number; bagian: [string, string][] }[] = [];
+    items.forEach((item, urutan) => {
+      let skor = 0;
+      for (const k of kata) {
+        const s = (cocok(item.j, k) ? 5 : 0) + (cocok(item.r, k) ? 2 : 0) + (item.h.some(([h]) => cocok(h, k)) ? 1 : 0);
+        if (s === 0) return; // setiap kata kunci harus cocok di suatu tempat
+        skor += s;
+      }
+      const bagian = item.h.filter(([h]) => kata.some((k) => cocok(h, k))).slice(0, 2);
+      hasil.push({ item, skor, urutan, bagian });
+    });
+    // Skor tertinggi dulu; skor sama -> urutan indeks (artikel terbaru dulu).
+    return hasil.sort((a, b) => b.skor - a.skor || a.urutan - b.urutan);
+  }
+
+  function tampilkan(items: Item[], q: string) {
+    const kata = kataDari(q);
+    const hasil = cari(items, kata);
+    const pola = hasil.length === 0 ? teks.kosong : hasil.length === 1 ? teks.hasil1 : teks.hasil;
+    status.textContent = isi(pola, { n: hasil.length, q: q.trim() });
+    daftar.hidden = hasil.length === 0; // tanpa hasil: jangan tampilkan garis batas daftar yang kosong
+    daftar.replaceChildren(
+      ...hasil.map(({ item, bagian }) => {
+        const li = document.createElement('li');
+        li.className = 'py-6';
+        const tgl = document.createElement('p');
+        tgl.className = 'text-xs font-semibold uppercase tracking-[0.2em] text-brand-400';
+        tgl.textContent = item.t;
+        const h2 = document.createElement('h2');
+        h2.className = 'mt-2 text-lg font-semibold leading-snug';
+        const a = document.createElement('a');
+        a.href = item.u;
+        a.className = 'hover:text-brand-400';
+        a.append(sorot(item.j, kata));
+        h2.append(a);
+        const r = document.createElement('p');
+        r.className = 'mt-2 line-clamp-2 text-sm leading-relaxed text-ink-300';
+        r.append(sorot(item.r, kata));
+        li.append(tgl, h2, r);
+        for (const [judul, id] of bagian) {
+          const p = document.createElement('p');
+          p.className = 'mt-2 text-sm';
+          const label = document.createElement('span');
+          label.className = 'text-ink-400';
+          label.textContent = `${teks.bagian}: `;
+          const link = document.createElement('a');
+          link.href = `${item.u}#${id}`;
+          link.className = 'text-white/80 underline decoration-white/30 underline-offset-4 hover:text-white hover:decoration-white';
+          link.append(sorot(judul, kata));
+          p.append(label, link);
+          li.append(p);
+        }
+        return li;
+      }),
+    );
+  }
+
+  // Indeks diunduh sekali saja, saat pertama dibutuhkan.
+  let muat: Promise<Item[]> | null = null;
+  const indeks = () => (muat ??= fetch(form.dataset.indeks!).then((r) => (r.ok ? r.json() : Promise.reject(r.status))));
+
+  let giliran = 0;
+  async function perbarui() {
+    const q = input.value;
+    const aktif = kataDari(q).length > 0;
+    const ke = ++giliran;
+
+    // Kata kunci disimpan di URL tanpa menambah riwayat (tombol Back tetap ke halaman sebelumnya).
+    const url = new URL(location.href);
+    if (aktif) url.searchParams.set('q', q.trim());
+    else url.searchParams.delete('q');
+    history.replaceState(history.state, '', url);
+
+    if (asli) asli.hidden = aktif;
+    if (!aktif) {
+      daftar.hidden = true;
+      status.textContent = '';
+      daftar.replaceChildren();
+      return;
+    }
+    if (!daftar.childElementCount) status.textContent = teks.memuat;
+    try {
+      const items = await indeks();
+      if (ke === giliran) tampilkan(items, q);
+    } catch {
+      muat = null;
+      if (ke === giliran) status.textContent = teks.gagal;
+    }
+  }
+
+  // Jeda 150 ms setelah berhenti mengetik, supaya tidak mencari di setiap huruf.
+  let jeda: ReturnType<typeof setTimeout>;
+  input.addEventListener('input', () => {
+    clearTimeout(jeda);
+    jeda = setTimeout(perbarui, 150);
+  });
+  // Unduh indeks lebih awal begitu kotak cari disentuh, supaya hasil pertama terasa instan.
+  input.addEventListener('focus', () => void indeks().catch(() => (muat = null)), { once: true });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    clearTimeout(jeda);
+    perbarui();
+  });
+
+  // Dibuka dari link hasil pencarian (?q=...): langsung tampilkan hasilnya.
+  const awal = new URLSearchParams(location.search).get('q');
+  if (awal) {
+    input.value = awal;
+    perbarui();
+  }
+</script>

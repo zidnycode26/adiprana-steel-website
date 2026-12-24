@@ -1,0 +1,36 @@
+---
+// Blok ajakan konsultasi (Call To Action). Dipakai di akhir banyak halaman.
+import { whatsappUrl } from '../data/site';
+import PillLink from './PillLink.astro';
+import { langDari, tautan, t } from '../i18n';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+
+interface Props {
+  judul?: string;
+  teks?: string;
+}
+
+const { judul = tr('cta.title'), teks = tr('cta.text') } = Astro.props;
+const wa = whatsappUrl(tr('site.waMessage'));
+const kontak = tautan(lang, '/kontak/');
+// id="konsultasi": tujuan tombol "Konsultasi Gratis" di hero beranda (href="#konsultasi").
+// scroll-mt-16 = jarak sebesar tinggi header, supaya judul tidak tertutup header saat digulir ke sini.
+// Latar: bg-brand-700 (merah solid) sebagai cadangan, lalu gradasi ditulis dengan CSS biasa.
+// Kelas bawaan bg-gradient-to-br di Tailwind v4 memakai "in oklab" yang tidak dikenali Safari
+// lama (iPhone dengan iOS < 16.2): gradasinya dibuang dan blok ini tampil putih.
+---
+
+<section id="konsultasi" class="scroll-mt-16 bg-brand-700 bg-[linear-gradient(to_bottom_right,var(--color-brand-600),var(--color-brand-700),var(--color-brand-900))] text-white">
+  <div class="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-16 md:flex-row md:items-center md:justify-between md:py-20">
+    <div class="max-w-2xl">
+      <h2 class="text-3xl font-bold leading-tight tracking-tight md:text-4xl">{judul}</h2>
+      <p class="mt-3 text-white/80">{teks}</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      {wa && <PillLink href={wa} variant="white" external track="cta-wa">{tr('cta.whatsapp')}</PillLink>}
+      {kontak && <PillLink href={kontak} variant="ghost">{tr('cta.contact')}</PillLink>}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,309 @@
+---
+import { Image } from 'astro:assets';
+import { gambar } from '../../lib/gambar';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import CTA from '../CTA.astro';
+import FAQ from '../FAQ.astro';
+import KlienLogos from '../KlienLogos.astro';
+import PillLink from '../PillLink.astro';
+import Tautan from '../Tautan.astro';
+import { site } from '../../data/site';
+import { layanan, keunggulan, faqBeranda } from '../../data/konten';
+import { layananEn, keunggulanEn, faqBerandaEn } from '../../data/konten-en';
+import { langDari, tautan, t } from '../../i18n';
+import { getProyekLokal } from '../../lib/content';
+import fotoHero from '../../assets/wp/2025-01-proyek-pembangunan-gedung-pt-kipi-2.webp';
+import fotoBaja from '../../assets/wp/2024-12-proyek-pembangunan-mess-pama-2.webp';
+import fotoPabrik from '../../assets/wp/2025-01-proyek-pembangunan-gedung-pt-kipi-3.webp';
+import fotoGudang from '../../assets/wp/2024-12-proyek-pembangunan-warehouse-kra-1.webp';
+
+// Isi beranda, dipakai oleh / (Indonesia) dan /en/ (Inggris).
+// Bahasa dibaca dari URL; teks khusus beranda ada di objek `teks` di bawah.
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+const en = lang === 'en';
+
+const teks = {
+  id: {
+    sorotanLabel: 'Sekilas Adiprana Steel',
+    iso: 'Tersertifikasi ISO',
+    sejak: `Berdiri Sejak ${site.foundingYear}`,
+    satuPintu: 'Layanan Satu Pintu',
+    satuPintuTeks: 'Desain, fabrikasi, pemasangan',
+    nasional: 'Jangkauan Nasional',
+    nasionalTeks: 'Proyek di berbagai provinsi',
+    heroTeks: 'Desain, fabrikasi, dan pemasangan struktur baja untuk gedung, pabrik, dan gudang.',
+    konsultasi: 'Konsultasi Gratis',
+    lihatPortofolio: 'Lihat Portofolio',
+    heroProyekLokasi: 'Kalimantan Utara · Struktur baja',
+    layananEyebrow: 'Layanan Kami',
+    layananJudul: 'Struktur Baja yang Kokoh untuk Bisnis Anda.',
+    layananTeks: `${site.name} adalah kontraktor baja yang berbasis di Jakarta Utara. Kami menangani proyek dari perencanaan desain, fabrikasi, hingga pemasangan di lokasi, untuk perusahaan manufaktur, instansi, maupun perorangan.`,
+    tentang: 'Tentang Kami',
+    keunggulanEyebrow: 'Keunggulan',
+    keunggulanJudul: 'Kenapa Memilih Adiprana Steel.',
+    proyekEyebrow: 'Portofolio',
+    proyekJudul: 'Proyek Unggulan.',
+    semuaProyek: 'Semua Proyek',
+    ctaJudul: 'Mitra Konstruksi Baja untuk Proyek Anda',
+    ctaTeks: 'Ceritakan kebutuhan proyek Anda dan konsultasikan gratis dengan tim ahli kami.',
+  },
+  en: {
+    sorotanLabel: 'Adiprana Steel at a glance',
+    iso: 'ISO Certified',
+    sejak: `Established ${site.foundingYear}`,
+    satuPintu: 'One-Stop Service',
+    satuPintuTeks: 'Design, fabrication, erection',
+    nasional: 'Nationwide Reach',
+    nasionalTeks: 'Projects in many provinces',
+    heroTeks: 'Design, fabrication, and erection of steel structures for buildings, factories, and warehouses.',
+    konsultasi: 'Free Consultation',
+    lihatPortofolio: 'View Portfolio',
+    heroProyekLokasi: 'North Kalimantan · Steel structure',
+    layananEyebrow: 'Our Services',
+    layananJudul: 'Strong Steel Structures for Your Business.',
+    layananTeks: `${site.name} is a steel contractor based in North Jakarta, Indonesia. We handle projects from design and fabrication to on-site erection, for manufacturers, government agencies, and private clients.`,
+    tentang: 'About Us',
+    keunggulanEyebrow: 'Why Us',
+    keunggulanJudul: 'Why Choose Adiprana Steel.',
+    proyekEyebrow: 'Portfolio',
+    proyekJudul: 'Featured Projects.',
+    semuaProyek: 'All Projects',
+    ctaJudul: 'Your Steel Construction Partner',
+    ctaTeks: 'Tell us about your project and get a free consultation with our specialists.',
+  },
+}[lang];
+
+// Tautan dalam bahasa halaman ini. null = halaman Inggrisnya belum ada, tombol/tautan disembunyikan.
+const keTentang = tautan(lang, '/tentang-kami/');
+const kePortofolio = tautan(lang, '/portofolio/');
+const keProyek = (slug: string) => tautan(lang, `/portofolio/${slug}/`);
+const heroProyekHref = keProyek('gedung-pt-kipi');
+
+// Data terstruktur untuk Google (schema.org). Field kosong akan dibuang.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'GeneralContractor',
+  name: site.name,
+  legalName: site.legalName,
+  foundingDate: String(site.foundingYear),
+  url: en ? `${site.url}/en/` : site.url,
+  description: tr('site.description'),
+  parentOrganization: { '@type': 'Organization', name: site.parentCompany },
+  areaServed: { '@type': 'Country', name: site.areaServed },
+  ...(site.contact.phone ? { telephone: site.contact.phone } : {}),
+  ...(site.contact.email ? { email: site.contact.email } : {}),
+  ...(site.social.instagram ? { sameAs: [site.social.instagram] } : {}),
+  ...(site.contact.mapsUrl ? { hasMap: site.contact.mapsUrl } : {}),
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: site.contact.address.city,
+    addressCountry: site.contact.address.country,
+    ...(site.contact.address.street ? { streetAddress: site.contact.address.street } : {}),
+    ...(site.contact.address.postalCode ? { postalCode: site.contact.address.postalCode } : {}),
+  },
+};
+
+const proyekUnggulan = (await getProyekLokal(lang)).slice(0, 3);
+
+// Foto kartu layanan, urutannya sama dengan `layanan` di src/data/konten.ts.
+const fotoLayanan = [fotoBaja, fotoPabrik, fotoGudang];
+const kartuLayanan = en
+  ? layananEn.map((l) => ({ judul: l.judul, teks: l.teks, href: tautan('en', l.hrefId) }))
+  : layanan.map((l) => ({ judul: l.judul, teks: l.teks, href: l.href }));
+const daftarKeunggulan = en ? keunggulanEn : keunggulan;
+const faq = en ? faqBerandaEn : faqBeranda;
+
+// Pita fakta di bawah hero. Hanya fakta yang sudah dikonfirmasi kantor lewat form pengumpulan data.
+// Ikon: path SVG 24×24 bergaya garis.
+const sorotan = [
+  {
+    judul: teks.iso,
+    teks: site.certifications.map((c) => c.replace('ISO ', '')).join(' · '),
+    ikon: 'M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3zM9 12l2 2 4-4',
+  },
+  {
+    judul: teks.sejak,
+    teks: site.legalName,
+    ikon: 'M4 21V8l8-5 8 5v13M9 21v-6h6v6M4 21h16',
+  },
+  {
+    judul: teks.satuPintu,
+    teks: teks.satuPintuTeks,
+    ikon: 'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+  },
+  {
+    judul: teks.nasional,
+    teks: teks.nasionalTeks,
+    ikon: 'M12 21s-7-6.1-7-11a7 7 0 1114 0c0 4.9-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  },
+];
+---
+
+<BaseLayout description={tr('site.description')} jsonLd={jsonLd} headerOverlay>
+  {/*
+    Hero. Foto dibuat hitam-putih lalu "diwarnai" merah brand dengan mix-blend-multiply,
+    sehingga langit senja menjadi merah seperti referensi desain.
+    TODO: ganti dengan foto resolusi tinggi (≥ 1920 px). Foto sekarang hanya 800 px.
+  */}
+  <section class="relative isolate flex min-h-[640px] items-end overflow-hidden bg-ink-950 text-white md:min-h-[min(90vh,860px)]">
+    <Image
+      src={fotoHero}
+      alt=""
+      widths={[640, 800]}
+      sizes="100vw"
+      loading="eager"
+      fetchpriority="high"
+      class="hero-gambar absolute inset-0 -z-30 h-full w-full object-cover object-[65%_center] contrast-125 grayscale"
+    />
+    <div class="absolute inset-0 -z-20 bg-brand-600 mix-blend-multiply"></div>
+    <div class="absolute inset-0 -z-10 bg-gradient-to-r from-brand-800/85 via-brand-900/30 to-transparent"></div>
+    <div class="absolute inset-0 -z-10 bg-gradient-to-t from-ink-950 via-ink-950/10 to-ink-950/40"></div>
+
+    <div class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 pb-16 pt-36 md:flex-row md:items-end md:justify-between md:pb-20">
+      <div class="hero-masuk max-w-3xl">
+        <h1 class="text-5xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-6xl lg:text-7xl">{tr('site.tagline')}.</h1>
+        <p class="mt-6 max-w-md text-base text-white/85 md:text-lg">
+          {tr('site.slogan')}. {teks.heroTeks}
+        </p>
+        <div class="mt-8 flex flex-wrap items-center gap-6">
+          {/* Menggulir ke blok konsultasi di bawah (pilihan WhatsApp / Kontak ada di sana). */}
+          <PillLink href="#konsultasi" track="hero-cta">{teks.konsultasi}</PillLink>
+          {kePortofolio && (
+            <a href={kePortofolio} class="text-sm font-semibold underline decoration-white/50 underline-offset-8 hover:decoration-white">
+              {teks.lihatPortofolio}
+            </a>
+          )}
+        </div>
+      </div>
+
+      {/* Keterangan foto hero. */}
+      <Tautan href={heroProyekHref} class="hidden shrink-0 border-l-2 border-brand-400 pl-3 text-sm md:block">
+        <span class="block font-semibold">{en ? 'PT KIPI Building' : 'Gedung PT KIPI'}</span>
+        <span class="block text-white/70">{teks.heroProyekLokasi}</span>
+      </Tautan>
+    </div>
+  </section>
+
+  {/* Pita fakta singkat */}
+  <section aria-label={teks.sorotanLabel} class="border-y border-white/10 bg-ink-950 text-white">
+    <ul class="mx-auto grid max-w-6xl grid-cols-1 divide-white/10 px-4 sm:grid-cols-2 lg:grid-cols-4 lg:divide-x">
+      {
+        sorotan.map((s) => (
+          <li class="flex items-center gap-4 py-6 lg:px-6 lg:first:pl-0">
+            <svg class="h-7 w-7 shrink-0 text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={s.ikon}></path>
+            </svg>
+            <span class="text-sm leading-snug">
+              <strong class="block font-semibold">{s.judul}</strong>
+              <span class="text-ink-300">{s.teks}</span>
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  {/* Tentang singkat + kartu layanan */}
+  <section aria-labelledby="layanan-title" class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <div class="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:items-end">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.layananEyebrow}</p>
+          <h2 id="layanan-title" class="mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl">
+            {teks.layananJudul}
+          </h2>
+        </div>
+        <div>
+          <p class="text-ink-300">{teks.layananTeks}</p>
+          {keTentang && <PillLink href={keTentang} variant="outline" class="mt-6">{teks.tentang}</PillLink>}
+        </div>
+      </div>
+
+      <ul class="mt-14 grid gap-4 md:grid-cols-3">
+        {
+          kartuLayanan.map((l, i) => (
+            <li>
+              <Tautan href={l.href} class="group relative block aspect-[4/5] overflow-hidden bg-ink-800">
+                <Image
+                  src={fotoLayanan[i]}
+                  alt=""
+                  {...gambar.kartu3}
+                  class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div class="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/30 to-transparent"></div>
+                <div class="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6">
+                  <div class="border-l-2 border-brand-400 pl-3">
+                    <h3 class="text-lg font-semibold leading-tight">{l.judul}</h3>
+                    <p class="mt-1 text-sm text-ink-300">{l.teks}</p>
+                  </div>
+                  {l.href && <svg class="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14M13 6l6 6-6 6"></path>
+                  </svg>}
+                </div>
+              </Tautan>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {/* Keunggulan */}
+  <section aria-labelledby="keunggulan-title" class="bg-ink-900 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.keunggulanEyebrow}</p>
+      <h2 id="keunggulan-title" class="mt-4 max-w-2xl text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl">
+        {teks.keunggulanJudul}
+      </h2>
+      <ol class="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        {
+          daftarKeunggulan.map((k, i) => (
+            <li class="border-t border-white/10 pt-6">
+              <span class="text-sm font-semibold text-brand-400">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="mt-3 text-xl font-semibold">{k.judul}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-ink-300">{k.teks}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  {/* Proyek unggulan */}
+  <section aria-labelledby="proyek-title" class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <div class="flex flex-wrap items-end justify-between gap-6">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.proyekEyebrow}</p>
+          <h2 id="proyek-title" class="mt-4 text-4xl font-bold leading-[1.05] tracking-tight md:text-5xl">{teks.proyekJudul}</h2>
+        </div>
+        {kePortofolio && <PillLink href={kePortofolio} variant="outline">{teks.semuaProyek}</PillLink>}
+      </div>
+      <ul class="mt-14 grid gap-8 md:grid-cols-3">
+        {
+          proyekUnggulan.map((p) => (
+            <li>
+              <Tautan href={keProyek(p.id)} class="group block">
+                <div class="aspect-[4/3] overflow-hidden bg-ink-800">
+                  <Image
+                    src={p.data.cover}
+                    alt={p.data.title}
+                    {...gambar.kartu3}
+                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                </div>
+                <p class="mt-5 text-xs font-semibold uppercase tracking-[0.2em] text-ink-400">{p.data.lokasi}</p>
+                <h3 class="mt-2 text-lg font-semibold leading-snug group-hover:text-brand-400">{p.data.title}</h3>
+              </Tautan>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <KlienLogos tone="dark" />
+  <FAQ items={faq} tone="dark" />
+  <CTA judul={teks.ctaJudul} teks={teks.ctaTeks} />
+</BaseLayout>

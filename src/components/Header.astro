@@ -1,0 +1,260 @@
+---
+import type { NavItem } from '../data/site';
+import { langDari, navFor, beranda, padanan, t, type Lang } from '../i18n';
+import { Image } from 'astro:assets';
+// Varian logo untuk latar gelap (teks hitam diubah putih). Sumber: logo web lama, 501×75 px.
+// TODO: ganti dengan file logo asli (SVG) dari kantor bila sudah diterima.
+import logo from '../assets/brand/logo-on-dark.png';
+
+interface Props {
+  // true = header transparan menumpang di atas hero (beranda), berubah gelap setelah di-scroll.
+  overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+const nav = navFor(lang);
+const home = beranda(lang);
+const current = Astro.url.pathname;
+const isActive = (href: string) => (href === home ? current === home : current.startsWith(href));
+
+// Tombol ganti bahasa: ke versi bahasa lain dari halaman ini, atau ke berandanya
+// bila halaman ini belum diterjemahkan.
+const versi = padanan(current);
+const pilihanBahasa = (['id', 'en'] as Lang[]).map((l) => ({
+  kode: l,
+  href: versi[l] ?? beranda(l),
+  aktif: l === lang,
+  nama: l === 'id' ? 'Bahasa Indonesia' : 'English',
+}));
+// Menu induk aktif bila halamannya sendiri atau salah satu submenunya sedang dibuka.
+const isActiveItem = (item: NavItem) => isActive(item.href) || (item.children ?? []).some((c) => isActive(c.href));
+const isCurrent = (href: string) => current === href;
+
+// Kelas latar "solid". Dipakai langsung di halaman biasa, dan ditambahkan lewat script saat beranda di-scroll.
+const solid = 'bg-ink-950/95 backdrop-blur border-b border-white/10';
+---
+
+<header
+  id="site-header"
+  data-solid={solid}
+  class:list={['inset-x-0 top-0 z-40 text-white transition-colors duration-300', overlay ? 'fixed border-b border-transparent' : ['sticky', solid]]}
+  data-overlay={overlay ? '' : undefined}
+>
+  <a
+    href="#konten"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-4 focus:py-2 focus:text-ink-950"
+  >
+    {tr('skip')}
+  </a>
+
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4">
+    <a href={home} class="shrink-0" aria-label={tr('nav.homeLabel')}>
+      <Image src={logo} alt="Adiprana Steel" height={28} densities={[1, 2]} loading="eager" class="h-7 w-auto" />
+    </a>
+
+    <nav aria-label={tr('nav.main')} class="hidden md:ml-auto md:block">
+      <ul class="flex items-center gap-7 text-sm">
+        {
+          nav.map((item) => (
+            <li class="group relative">
+              <a
+                href={item.href}
+                aria-current={isCurrent(item.href) ? 'page' : undefined}
+                class:list={[
+                  'flex items-center gap-1 py-5 transition-colors hover:text-white',
+                  isActiveItem(item) ? 'font-semibold text-white' : 'text-white/75',
+                ]}
+              >
+                {item.label}
+                {item.children && (
+                  <svg class="h-3.5 w-3.5 transition-transform duration-300 group-focus-within:rotate-180 group-hover:rotate-180 motion-reduce:transition-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                )}
+              </a>
+              {item.children && (
+                // Dropdown: muncul saat disorot mouse (hover) atau saat link di dalamnya difokus keyboard (focus-within).
+                // Transisi: panel turun 8px sambil memudar; item di dalamnya menyusul satu per satu (--i = urutan).
+                // visibility ikut ditransisikan supaya saat ditutup panel sempat memudar dulu sebelum hilang.
+                <div class="invisible absolute left-1/2 top-full -translate-x-1/2 translate-y-2 opacity-0 transition-[opacity,translate,visibility] duration-200 ease-out group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none">
+                  <ul class="min-w-52 border border-white/10 bg-ink-950 py-2 shadow-2xl">
+                    {item.children.map((c, i) => (
+                      <li
+                        style={`--i: ${i}`}
+                        class="-translate-x-2 opacity-0 transition-[opacity,translate] duration-300 ease-out [transition-delay:calc(var(--i)*50ms+60ms)] group-focus-within:translate-x-0 group-focus-within:opacity-100 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
+                      >
+                        <a
+                          href={c.href}
+                          aria-current={isCurrent(c.href) ? 'page' : undefined}
+                          class:list={[
+                            'block border-l-2 px-5 py-2.5 transition-colors hover:border-brand-400 hover:bg-white/5 hover:text-white',
+                            isCurrent(c.href) ? 'border-brand-400 text-white' : 'border-transparent text-white/75',
+                          ]}
+                        >
+                          {c.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    {/* ID | EN. hreflang + lang membantu pembaca layar mengucapkan nama bahasanya dengan benar. */}
+    <div class="ml-auto flex items-center gap-2 md:ml-0">
+      <ul aria-label={tr('lang.label')} class="flex rounded-full border border-white/20 p-0.5 text-xs font-semibold">
+        {
+          pilihanBahasa.map((b) => (
+            <li>
+              <a
+                href={b.href}
+                hreflang={b.kode}
+                lang={b.kode}
+                aria-current={b.aktif ? 'true' : undefined}
+                class:list={[
+                  'block rounded-full px-2.5 py-1 uppercase transition-colors',
+                  b.aktif ? 'bg-brand-600 text-white' : 'text-white/70 hover:text-white',
+                ]}
+              >
+                {/*
+                  Nama yang dibacakan pembaca layar harus memuat teks yang terlihat (WCAG 2.5.3):
+                  "ID Bahasa Indonesia", bukan hanya "Bahasa Indonesia". Pengguna kontrol suara
+                  bisa mengucapkan "klik ID". Nama lengkapnya disembunyikan secara visual (sr-only).
+                */}
+                {b.kode}<span class="sr-only"> {b.nama}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+    {/* Tiga garis yang berubah jadi X saat menu terbuka (group-aria-expanded = saat aria-expanded="true"). */}
+    <button
+      id="menu-toggle"
+      type="button"
+      class="group relative h-10 w-10 rounded md:hidden"
+      aria-controls="menu-mobile"
+      aria-expanded="false"
+      aria-label={tr('menu.open')}
+      data-label-open={tr('menu.open')}
+      data-label-close={tr('menu.close')}
+    >
+      <span aria-hidden="true" class="absolute inset-x-2 top-[13px] h-0.5 rounded-full bg-current transition-all duration-300 group-aria-expanded:top-[19px] group-aria-expanded:rotate-45 motion-reduce:transition-none"></span>
+      <span aria-hidden="true" class="absolute inset-x-2 top-[19px] h-0.5 rounded-full bg-current transition-opacity duration-200 group-aria-expanded:opacity-0 motion-reduce:transition-none"></span>
+      <span aria-hidden="true" class="absolute inset-x-2 top-[25px] h-0.5 rounded-full bg-current transition-all duration-300 group-aria-expanded:top-[19px] group-aria-expanded:-rotate-45 motion-reduce:transition-none"></span>
+    </button>
+    </div>
+  </div>
+
+</header>
+
+{/*
+  Menu HP: "laci" yang meluncur dari kanan, menutup sebagian layar saja.
+  Diletakkan di luar <header>: header memakai backdrop-blur, dan elemen fixed di dalam
+  elemen ber-backdrop-filter ikut terkurung di kotak header (tingginya cuma 64px).
+  Terbuka/tertutup diatur lewat atribut data-open (lihat script di bawah).
+*/}
+<div
+  id="menu-latar"
+  aria-hidden="true"
+  class="invisible fixed inset-x-0 bottom-0 top-16 z-35 bg-ink-950/60 opacity-0 backdrop-blur-sm transition-[opacity,visibility] duration-500 data-open:visible data-open:opacity-100 motion-reduce:transition-none md:hidden"
+>
+</div>
+<nav
+  id="menu-mobile"
+  aria-label={tr('nav.mobile')}
+  class="group invisible fixed bottom-0 right-0 top-16 z-35 w-[70%] max-w-72 translate-x-full overflow-y-auto overscroll-contain border-l border-white/10 bg-ink-950 shadow-2xl shadow-black/60 transition-[translate,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] data-open:visible data-open:translate-x-0 motion-reduce:transition-none md:hidden"
+>
+  <ul class="px-6 py-4">
+    {
+      nav.map((item, i) => (
+        <li
+          style={`--i: ${i}`}
+          class="translate-x-6 opacity-0 transition duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [transition-delay:calc(var(--i)*45ms+120ms)] group-data-open:translate-x-0 group-data-open:opacity-100 motion-reduce:transition-none"
+        >
+          {item.children ? (
+            <>
+              <p class:list={['pb-1 pt-3', isActiveItem(item) ? 'font-semibold text-white' : 'text-white/75']}>{item.label}</p>
+              <ul class="mb-2 border-l border-white/10 pl-4">
+                {item.children.map((c) => (
+                  <li>
+                    <a
+                      href={c.href}
+                      aria-current={isCurrent(c.href) ? 'page' : undefined}
+                      class:list={['block py-2 text-sm', isCurrent(c.href) ? 'font-semibold text-brand-400' : 'text-white/70']}
+                    >
+                      {c.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <a
+              href={item.href}
+              aria-current={isCurrent(item.href) ? 'page' : undefined}
+              class:list={['block py-3', isActiveItem(item) ? 'font-semibold text-white' : 'text-white/75']}
+            >
+              {item.label}
+            </a>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  // Script di komponen Astro otomatis di-bundle & hanya dimuat sekali.
+  const header = document.getElementById('site-header');
+  const button = document.getElementById('menu-toggle');
+  const menu = document.getElementById('menu-mobile');
+  const latar = document.getElementById('menu-latar');
+
+  // Beranda: header transparan di atas hero, menjadi gelap setelah halaman di-scroll
+  // (atau selama menu HP terbuka, supaya header menyatu dengan laci menu).
+  let perbaruiHeader = () => {};
+  if (header?.hasAttribute('data-overlay')) {
+    const solid = (header.dataset.solid ?? '').split(' ');
+    perbaruiHeader = () => {
+      const on = window.scrollY > 24 || header.hasAttribute('data-menu-open');
+      solid.forEach((c) => header.classList.toggle(c, on));
+      header.classList.toggle('border-transparent', !on);
+    };
+    perbaruiHeader();
+    window.addEventListener('scroll', perbaruiHeader, { passive: true });
+  }
+
+  // Menu HP (laci dari kanan). Animasinya diatur CSS lewat atribut data-open;
+  // script ini hanya memasang/melepas atribut itu.
+  function aturMenu(buka: boolean) {
+    if (!button) return;
+    button.setAttribute('aria-expanded', String(buka));
+    button.setAttribute('aria-label', (buka ? button.dataset.labelClose : button.dataset.labelOpen) ?? '');
+    for (const el of [menu, latar, header]) el?.toggleAttribute(el === header ? 'data-menu-open' : 'data-open', buka);
+    // Halaman di belakang laci tidak ikut tergulir selama menu terbuka.
+    document.documentElement.style.overflow = buka ? 'hidden' : '';
+    perbaruiHeader();
+  }
+
+  const terbuka = () => button?.getAttribute('aria-expanded') === 'true';
+  button?.addEventListener('click', () => aturMenu(!terbuka()));
+  // Tutup dengan mengetuk area gelap di samping laci, atau tombol Esc.
+  latar?.addEventListener('click', () => aturMenu(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && terbuka()) {
+      aturMenu(false);
+      button?.focus();
+    }
+  });
+  // Layar diperlebar sampai ukuran desktop saat menu terbuka: tutup, supaya scroll tidak terkunci.
+  window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => e.matches && aturMenu(false));
+  // Kembali ke halaman lewat tombol Back (bfcache): pastikan menu dalam keadaan tertutup.
+  window.addEventListener('pageshow', (e) => e.persisted && aturMenu(false));
+</script>

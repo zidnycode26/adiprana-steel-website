@@ -1,0 +1,40 @@
+# HTTP headers untuk Cloudflare Workers static assets.
+# Docs: https://developers.cloudflare.com/workers/static-assets/headers/
+
+# Security headers untuk semua halaman. Penjelasan lengkap: README.md, bagian "Keamanan".
+#
+# Content-Security-Policy (CSP) = daftar sumber yang boleh dimuat browser. Yang tidak ada
+# di daftar akan DIBLOKIR. Kalau menambah layanan luar (contoh: embed YouTube, chat widget),
+# tambahkan domainnya di sini, kalau tidak fiturnya tidak akan jalan.
+#   default-src 'self'        semua jenis file: hanya dari domain sendiri, kecuali diatur di bawah
+#   script-src                JavaScript: file sendiri + Cloudflare Web Analytics. Script inline
+#                             DITOLAK (karena itu astro.config.mjs memakai assetsInlineLimit: 0)
+#   style-src 'unsafe-inline' CSS inline diizinkan: Astro menulis @font-face di <style>, dan
+#                             animasi menu memakai style="--i: 0". Risikonya kecil (CSS tidak bisa
+#                             menjalankan kode).
+#   img-src / font-src        gambar & font: hanya dari domain sendiri (semua di-host sendiri)
+#   connect-src               ke mana JavaScript boleh mengirim data: diri sendiri + analytics
+#   frame-src                 iframe yang boleh tampil: peta Google Maps di halaman Kontak
+#   frame-ancestors 'self'    situs ini tidak boleh ditampilkan di iframe situs lain (anti-clickjacking)
+#   base-uri / form-action    mencegah <base> & form disisipkan untuk mengirim data ke tempat lain
+#   object-src 'none'         plugin lama (Flash, dll.) dilarang
+#
+# Strict-Transport-Security (HSTS) = browser yang pernah membuka situs ini wajib memakai HTTPS
+# selama 1 tahun (max-age dalam detik). Sengaja TANPA includeSubDomains: subdomain lain milik
+# kantor (contoh: email/cPanel di hosting lama) belum tentu sudah HTTPS.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src https://maps.google.com https://www.google.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+
+# Jangan biarkan Google mengindeks alamat sementara *.workers.dev
+# (contoh: adiprana-web.namaakun.workers.dev) agar tidak dianggap duplikat domain asli.
+https://:worker.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
+
+# Aset hasil build punya nama file unik (hash), aman di-cache 1 tahun.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

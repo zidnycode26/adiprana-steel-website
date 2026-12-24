@@ -1,0 +1,164 @@
+---
+// Isi halaman Karier, dipakai oleh /karier/ dan /en/careers/.
+// Lowongan = file di src/content/lowongan/*.md (lihat contoh-lowongan.md), ditulis dalam bahasa
+// Indonesia; di versi Inggris ada catatan bahwa rincian lowongan berbahasa Indonesia.
+// Tanpa lowongan aktif, halaman tetap mengajak pelamar mengirim CV.
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import PillLink from '../PillLink.astro';
+import { site } from '../../data/site';
+import { getLowongan, formatTanggal } from '../../lib/content';
+import { langDari, beranda, t } from '../../i18n';
+import fotoHeader from '../../assets/wp/2024-12-proyek-pembangunan-mess-pama-5.webp';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+
+// Lamaran dikirim ke email kantor (dikonfirmasi PIC 13 Des 2026: tidak ada email khusus lamaran).
+const emailLamaran = site.contact.email;
+
+const teks = {
+  id: {
+    judulTab: 'Karier',
+    deskripsi: 'Lowongan kerja di Adiprana Steel, kontraktor konstruksi baja di Jakarta Utara. Kirim CV Anda dan bergabung dengan tim kami.',
+    judul: 'Berkarier di Adiprana Steel',
+    subjudul: 'Bergabung dengan tim yang membangun struktur baja untuk gedung, pabrik, dan gudang di berbagai wilayah Indonesia.',
+    lowonganEyebrow: 'Lowongan',
+    lowonganJudul: 'Posisi yang Sedang Dibuka.',
+    catatanBahasa: '',
+    ditutup: 'Ditutup',
+    lamar: 'Lamar Posisi Ini',
+    kosongJudul: 'Saat ini belum ada lowongan yang dibuka.',
+    kosongTeks: 'Anda tetap dapat mengirimkan CV. Kami akan menyimpannya dan menghubungi Anda bila ada posisi yang sesuai.',
+    kirimCv: 'Kirim CV',
+    subjekCv: 'Lamaran - Kirim CV',
+    subjekPosisi: 'Lamaran - ',
+    caraEyebrow: 'Cara Melamar',
+    caraJudul: 'Tiga Langkah Mudah.',
+    cara: [
+      ['Siapkan dokumen', 'CV terbaru, dan portofolio atau sertifikat keahlian bila ada.'],
+      ['Kirim lewat email', `Kirim ke ${emailLamaran} dengan subjek "Lamaran - [nama posisi]".`],
+      ['Tunggu kabar dari kami', 'Tim kami akan menghubungi kandidat yang sesuai dengan kebutuhan.'],
+    ],
+    tipe: { 'Penuh waktu': 'Penuh waktu', Kontrak: 'Kontrak', Magang: 'Magang', 'Paruh waktu': 'Paruh waktu' },
+  },
+  en: {
+    judulTab: 'Careers',
+    deskripsi: 'Job openings at Adiprana Steel, a steel construction contractor in North Jakarta, Indonesia. Send your CV and join our team.',
+    judul: 'Careers at Adiprana Steel',
+    subjudul: 'Join the team that builds steel structures for buildings, factories, and warehouses across Indonesia.',
+    lowonganEyebrow: 'Openings',
+    lowonganJudul: 'Current Openings.',
+    catatanBahasa: 'Job details are written in Indonesian.',
+    ditutup: 'Closes',
+    lamar: 'Apply for This Position',
+    kosongJudul: 'There are no openings at the moment.',
+    kosongTeks: 'You can still send us your CV. We will keep it on file and contact you when a suitable position opens.',
+    kirimCv: 'Send Your CV',
+    subjekCv: 'Application - CV',
+    subjekPosisi: 'Application - ',
+    caraEyebrow: 'How to Apply',
+    caraJudul: 'Three Simple Steps.',
+    cara: [
+      ['Prepare your documents', 'Your latest CV, plus a portfolio or certificates if you have them.'],
+      ['Send by email', `Send them to ${emailLamaran} with the subject "Application - [position name]".`],
+      ['Hear back from us', 'Our team will contact candidates who match our needs.'],
+    ],
+    tipe: { 'Penuh waktu': 'Full-time', Kontrak: 'Contract', Magang: 'Internship', 'Paruh waktu': 'Part-time' },
+  },
+}[lang];
+
+const mailto = (posisi?: string) =>
+  `mailto:${emailLamaran}?subject=${encodeURIComponent(posisi ? teks.subjekPosisi + posisi : teks.subjekCv)}`;
+
+const lowongan = await Promise.all(
+  (await getLowongan()).map(async (l) => ({ ...l, Content: (await render(l)).Content })),
+);
+---
+
+<BaseLayout title={teks.judulTab} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.judulTab}
+    title={teks.judul}
+    subtitle={teks.subjudul}
+    image={fotoHeader}
+    crumbs={[{ label: tr('crumb.home'), href: beranda(lang) }]}
+    crumbLabel={teks.judulTab}
+  />
+
+  <section aria-labelledby="lowongan-title" class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.lowonganEyebrow}</p>
+      <h2 id="lowongan-title" class="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{teks.lowonganJudul}</h2>
+
+      {
+        lowongan.length > 0 ? (
+          <>
+            {teks.catatanBahasa && <p class="mt-4 text-sm text-ink-400">{teks.catatanBahasa}</p>}
+            <ul class="mt-12 divide-y divide-white/10 border-y border-white/10">
+              {lowongan.map(({ data, Content }) => (
+                <li>
+                  <details class="buka-tutup group py-6">
+                    <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <h3 class="text-xl font-semibold group-hover:text-brand-400">{data.posisi}</h3>
+                        <p class="mt-1 text-sm text-ink-400">
+                          {[data.divisi, data.lokasi, teks.tipe[data.tipe]].filter(Boolean).join(' · ')}
+                          {data.tanggalTutup && (
+                            <>
+                              {' '}
+                              · {teks.ditutup} {formatTanggal(data.tanggalTutup, lang)}
+                            </>
+                          )}
+                        </p>
+                      </div>
+                      <span class="flex h-8 w-8 items-center justify-center rounded-full border border-brand-400 text-brand-400 transition-transform duration-300 group-open:rotate-45" aria-hidden="true">
+                        +
+                      </span>
+                    </summary>
+                    <div class="mt-6 max-w-3xl" lang="id">
+                      <p class="text-ink-200">{data.ringkasan}</p>
+                      <div class="prose prose-invert mt-6 max-w-none prose-headings:text-lg prose-headings:tracking-tight">
+                        <Content />
+                      </div>
+                    </div>
+                    <PillLink href={mailto(data.posisi)} class="mt-8">
+                      {teks.lamar}
+                    </PillLink>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <div class="mt-12 border border-white/10 bg-ink-900 p-8 md:p-10">
+            <p class="text-lg font-semibold">{teks.kosongJudul}</p>
+            <p class="mt-2 max-w-2xl text-ink-300">{teks.kosongTeks}</p>
+            <PillLink href={mailto()} class="mt-8">
+              {teks.kirimCv}
+            </PillLink>
+          </div>
+        )
+      }
+    </div>
+  </section>
+
+  <section class="bg-ink-900 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.caraEyebrow}</p>
+      <h2 class="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{teks.caraJudul}</h2>
+      <ol class="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
+        {
+          teks.cara.map(([judul, isi], i) => (
+            <li class="border-t border-white/10 pt-6">
+              <span class="text-4xl font-bold text-white/15">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="mt-3 text-lg font-semibold">{judul}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-ink-300">{isi}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+</BaseLayout>

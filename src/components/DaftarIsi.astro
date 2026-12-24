@@ -1,0 +1,71 @@
+---
+// Daftar isi artikel: daftar sub-judul H2, masing-masing menjadi link ke bagiannya (#id-heading).
+// Dibuat saat build dari `headings` hasil render() Astro, jadi tidak perlu JavaScript.
+//
+// Ditampilkan dua kali dengan CSS, supaya tidak ada pergeseran tata letak (CLS) saat halaman dimuat:
+// - layar >= 768px: kotak yang selalu terbuka;
+// - HP: <details> yang tertutup (tinggal diketuk), supaya isi artikel tidak terdorong terlalu jauh ke bawah.
+// Elemen yang disembunyikan CSS (display: none) juga tidak dibaca pembaca layar, jadi tidak ada duplikasi.
+import type { MarkdownHeading } from 'astro';
+import { langDari } from '../i18n';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+// Daftar isi hanya berguna kalau sub-judulnya cukup banyak.
+const MINIMAL = 3;
+
+const lang = langDari(Astro.currentLocale);
+const teks = {
+  id: { judul: 'Daftar Isi', bagian: 'bagian' },
+  en: { judul: 'Contents', bagian: 'sections' },
+}[lang];
+
+const daftar = Astro.props.headings.filter((h) => h.depth === 2 && h.slug);
+const nomor = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+{
+  daftar.length >= MINIMAL && (
+    <nav aria-label={teks.judul} class="mb-12 border-l-4 not-first:mt-12 border-brand-600 bg-ink-50">
+      {/* HP: bisa dibuka-tutup. */}
+      <details class="buka-tutup group md:hidden">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+          <span class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">{teks.judul}</span>
+          <span class="flex items-center gap-2 text-xs text-ink-500">
+            {daftar.length} {teks.bagian}
+            <svg class="h-4 w-4 transition-transform duration-300 group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
+            </svg>
+          </span>
+        </summary>
+        <ol class="space-y-3 border-t border-ink-200 px-5 py-4 text-sm">
+          {daftar.map((h, i) => (
+            <li>
+              <a href={`#${h.slug}`} class="flex gap-3 text-ink-700 hover:text-brand-600">
+                <span class="w-6 shrink-0 tabular-nums text-ink-500">{nomor(i)}</span>
+                <span>{h.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </details>
+
+      {/* Layar lebar: selalu terbuka. */}
+      <div class="hidden px-6 py-5 md:block">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-brand-600">{teks.judul}</p>
+        <ol class="mt-4 space-y-2.5 text-sm">
+          {daftar.map((h, i) => (
+            <li>
+              <a href={`#${h.slug}`} class="flex gap-3 text-ink-700 hover:text-brand-600">
+                <span class="w-6 shrink-0 tabular-nums text-ink-500">{nomor(i)}</span>
+                <span>{h.text}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </nav>
+  )
+}

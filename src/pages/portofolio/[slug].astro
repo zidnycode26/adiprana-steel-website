@@ -1,0 +1,12 @@
+---
+// Detail proyek. getStaticPaths = Astro membuat satu halaman HTML per proyek saat build.
+// Isinya di src/components/halaman/ProyekDetail.astro (sama untuk Indonesia dan Inggris).
+import ProyekDetail from '../../components/halaman/ProyekDetail.astro';
+import { getProyek } from '../../lib/content';
+
+export async function getStaticPaths() {
+  return (await getProyek()).map((p) => ({ params: { slug: p.id } }));
+}
+---
+
+<ProyekDetail id={Astro.params.slug} />

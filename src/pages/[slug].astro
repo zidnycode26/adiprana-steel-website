@@ -1,0 +1,14 @@
+---
+// Rute dinamis di ROOT: /kontraktor-baja-industri/, /jasa-konstruksi-baja/, dst.
+// Sengaja di root agar URL artikel sama persis dengan WordPress lama (tanpa redirect).
+// Halaman statis seperti /kontak/ tetap menang karena Astro memprioritaskan rute statis.
+// Isinya di src/components/halaman/ArtikelDetail.astro (sama untuk Indonesia dan Inggris).
+import ArtikelDetail from '../components/halaman/ArtikelDetail.astro';
+import { getArtikel } from '../lib/content';
+
+export async function getStaticPaths() {
+  return (await getArtikel()).map((a) => ({ params: { slug: a.id } }));
+}
+---
+
+<ArtikelDetail id={Astro.params.slug} />

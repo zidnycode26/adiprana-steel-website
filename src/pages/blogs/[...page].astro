@@ -1,0 +1,18 @@
+---
+// Daftar artikel dengan pagination, URL sama dengan web lama:
+//   /blogs/ (halaman 1), /blogs/2/, /blogs/3/, ... /blogs/10/
+// [...page] = "rest parameter": cocok dengan /blogs/ maupun /blogs/2/.
+// paginate() dari Astro memotong daftar artikel dan membuat satu halaman HTML per potongan.
+// Isinya di src/components/halaman/DaftarArtikel.astro (sama untuk Indonesia dan Inggris).
+import type { GetStaticPaths } from 'astro';
+import DaftarArtikel from '../../components/halaman/DaftarArtikel.astro';
+import { getArtikelLokal } from '../../lib/content';
+
+export const getStaticPaths = (async ({ paginate }) => {
+  // Landing page SEO tidak ditampilkan di daftar artikel (tetap bisa diakses & terindeks).
+  const artikel = (await getArtikelLokal('id')).filter((a) => a.data.kategori !== 'landing');
+  return paginate(artikel, { pageSize: 15 });
+}) satisfies GetStaticPaths;
+---
+
+<DaftarArtikel page={Astro.props.page} />

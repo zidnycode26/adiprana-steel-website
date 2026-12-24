@@ -1,0 +1,213 @@
+---
+// Isi halaman Tentang Kami, dipakai oleh /tentang-kami/ dan /en/about/.
+// Sumber: halaman /tentang-kami/ web lama + form pengumpulan data (11 Des 2026).
+// Tidak dipindahkan: bagian "Tim Lapangan" (foto & nama staff masih dummy) dan foto stok
+// yang diberi label fasilitas perusahaan. TODO: ganti dengan foto asli workshop/tim (form bagian 9).
+import { Image } from 'astro:assets';
+import { gambar } from '../../lib/gambar';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHeader from '../PageHeader.astro';
+import SubNav from '../SubNav.astro';
+import CTA from '../CTA.astro';
+import KlienLogos from '../KlienLogos.astro';
+import { site } from '../../data/site';
+import { nilai } from '../../data/konten';
+import { nilaiEn } from '../../data/konten-en';
+import { langDari, beranda, tautan, t } from '../../i18n';
+import fotoHeader from '../../assets/wp/2024-12-proyek-pembangunan-showroom-mobil-dso-indramayu-4.webp';
+import foto from '../../assets/wp/2024-12-proyek-pembangunan-showroom-mobil-dso-indramayu-1.webp';
+
+const lang = langDari(Astro.currentLocale);
+const tr = t(lang);
+
+const teks = {
+  id: {
+    judulTab: 'Tentang Kami',
+    deskripsi:
+      'Kenali Adiprana Steel, perusahaan penyedia jasa konstruksi baja terpercaya di Jakarta. Fokus pada kualitas, ketepatan waktu, dan pembangunan berkelanjutan.',
+    judul: 'Tentang Adiprana Steel',
+    subjudul: `Kontraktor baja dari Jakarta Utara, bagian dari ${site.parentCompany}.`,
+    latarEyebrow: 'Latar Belakang',
+    latarJudul: 'Fokus pada Kualitas dan Spesifikasi Konstruksi.',
+    latar: [
+      'Adiprana Steel merupakan perusahaan penyedia layanan konstruksi baja dan anak perusahaan Adiprana Indovesco.',
+      'Kami berpengalaman luas dalam dunia konstruksi baja. Seiring meningkatnya kebutuhan konstruksi baja, kami fokus pada kualitas dan spesifikasi konstruksi agar dapat menjadi solusi bagi pasar.',
+      'Perusahaan kami berbasis di Jakarta Utara dan melayani proyek di berbagai wilayah Indonesia, untuk perusahaan manufaktur, UMKM, instansi pemerintah, maupun perorangan.',
+    ],
+    legal: `${site.name} dikelola oleh ${site.legalName}, berdiri sejak ${site.foundingYear}. NIB ${site.nib}.`,
+    fotoAlt: 'Proyek Showroom Mobil DSO Indramayu oleh Adiprana Steel',
+    visi: 'Visi',
+    visiTeks: 'Mengejar cita-cita untuk menjadi perusahaan konstruksi baja terkemuka di Indonesia.',
+    misi: 'Misi',
+    misiDaftar: [
+      'Menyediakan produk dan jasa konstruksi baja berkualitas tinggi dengan harga yang kompetitif.',
+      'Membangun kemitraan jangka panjang dengan pelanggan dan mitra bisnis.',
+      'Mendukung pembangunan berkelanjutan dengan memperhatikan aspek lingkungan dan sosial.',
+    ],
+    pendukungEyebrow: 'Pendukung Kinerja',
+    pendukungJudul: 'Didukung Peralatan dan Tim yang Tepat.',
+    pendukung: [
+      ['Alat Produksi', 'Mesin dan peralatan modern untuk menghasilkan produk baja seperti CNC Cutting, Guard Rail, Roll Machine, Bending Machine, dan lain-lain.'],
+      ['Tim Ahli', 'Tenaga kerja profesional dan terlatih dalam bidang konstruksi baja, mulai dari perencanaan hingga pelaksanaan.'],
+      ['Lab Uji', 'Pengujian kualitas produk untuk memastikan setiap hasil memenuhi standar yang ditetapkan.'],
+    ],
+    kualitasJudul: 'Kualitas Layanan Kami.',
+    nilai,
+    sertifikasiEyebrow: 'Sertifikasi',
+    sertifikasiJudul: 'Standar Internasional.',
+    sertifikasiTeks: `Sistem manajemen ${site.legalName} telah tersertifikasi empat standar ISO berikut.`,
+    // Penjelasan singkat tiap standar ISO (cakupan standar, bukan klaim tambahan).
+    iso: {
+      'ISO 9001': 'Sistem manajemen mutu',
+      'ISO 14001': 'Sistem manajemen lingkungan',
+      'ISO 37001': 'Sistem manajemen anti-penyuapan',
+      'ISO 45001': 'Sistem manajemen keselamatan & kesehatan kerja',
+    } as Record<string, string>,
+  },
+  en: {
+    judulTab: 'About Us',
+    deskripsi:
+      'Get to know Adiprana Steel, a trusted steel construction company in Jakarta, Indonesia, focused on quality, on-time delivery, and sustainable development.',
+    judul: 'About Adiprana Steel',
+    subjudul: `A steel contractor from North Jakarta, part of ${site.parentCompany}.`,
+    latarEyebrow: 'Background',
+    latarJudul: 'Focused on Construction Quality and Specifications.',
+    latar: [
+      'Adiprana Steel is a steel construction services company and a subsidiary of Adiprana Indovesco.',
+      'We have broad experience in steel construction. As demand for steel construction grows, we focus on construction quality and specifications so we can be a solution for the market.',
+      'Our company is based in North Jakarta and serves projects across Indonesia for manufacturers, small and medium businesses, government agencies, and private clients.',
+    ],
+    legal: `${site.name} is operated by ${site.legalName}, established in ${site.foundingYear}. Business ID (NIB) ${site.nib}.`,
+    fotoAlt: 'DSO car showroom in Indramayu by Adiprana Steel',
+    visi: 'Vision',
+    visiTeks: 'To pursue our goal of becoming a leading steel construction company in Indonesia.',
+    misi: 'Mission',
+    misiDaftar: [
+      'Provide high-quality steel products and construction services at competitive prices.',
+      'Build long-term partnerships with customers and business partners.',
+      'Support sustainable development with attention to environmental and social aspects.',
+    ],
+    pendukungEyebrow: 'Our Capabilities',
+    pendukungJudul: 'Backed by the Right Equipment and People.',
+    pendukung: [
+      ['Production Equipment', 'Modern machines and equipment for steel products, such as CNC cutting, guard rail, roll, and bending machines.'],
+      ['Expert Team', 'Professional, trained staff in steel construction, from planning to execution.'],
+      ['Testing Lab', 'Product quality testing to make sure every result meets the required standards.'],
+    ],
+    kualitasJudul: 'Our Service Quality.',
+    nilai: nilaiEn,
+    sertifikasiEyebrow: 'Certification',
+    sertifikasiJudul: 'International Standards.',
+    sertifikasiTeks: `The management system of ${site.legalName} is certified to the following four ISO standards.`,
+    iso: {
+      'ISO 9001': 'Quality management system',
+      'ISO 14001': 'Environmental management system',
+      'ISO 37001': 'Anti-bribery management system',
+      'ISO 45001': 'Occupational health & safety management system',
+    } as Record<string, string>,
+  },
+}[lang];
+
+const induk = tautan(lang, '/tentang-kami/')!;
+---
+
+<BaseLayout title={teks.judulTab} description={teks.deskripsi}>
+  <PageHeader
+    eyebrow={teks.judulTab}
+    title={teks.judul}
+    subtitle={teks.subjudul}
+    image={fotoHeader}
+    crumbs={[{ label: tr('crumb.home'), href: beranda(lang) }]}
+    crumbLabel={teks.judulTab}
+  >
+    <SubNav parent={induk} />
+  </PageHeader>
+
+  {/* Latar belakang */}
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 py-24 lg:grid-cols-2">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.latarEyebrow}</p>
+        <h2 class="mt-4 text-3xl font-bold leading-tight tracking-tight md:text-4xl">{teks.latarJudul}</h2>
+        <div class="mt-6 space-y-4 text-ink-300">
+          {teks.latar.map((p) => <p>{p}</p>)}
+        </div>
+        <p class="mt-6 border-l-2 border-brand-400 pl-3 text-sm text-ink-400">{teks.legal}</p>
+      </div>
+      <Image src={foto} alt={teks.fotoAlt} {...gambar.setengah} class="aspect-[4/3] w-full object-cover" />
+    </div>
+  </section>
+
+  {/* Visi & misi */}
+  <section class="bg-ink-900 text-white">
+    <div class="mx-auto grid max-w-6xl gap-14 px-4 py-24 lg:grid-cols-2">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.visi}</p>
+        <p class="mt-4 text-3xl font-semibold leading-snug tracking-tight md:text-4xl">“{teks.visiTeks}”</p>
+      </div>
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.misi}</p>
+        <ol class="mt-4 divide-y divide-white/10 border-y border-white/10">
+          {
+            teks.misiDaftar.map((m, i) => (
+              <li class="flex gap-5 py-5">
+                <span class="text-sm font-semibold text-brand-400">{String(i + 1).padStart(2, '0')}</span>
+                <span class="text-ink-200">{m}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  {/* Pendukung kinerja & kualitas layanan */}
+  <section class="bg-ink-950 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.pendukungEyebrow}</p>
+      <h2 class="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{teks.pendukungJudul}</h2>
+      <ul class="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
+        {
+          teks.pendukung.map(([judul, isi], i) => (
+            <li class="border-t border-white/10 pt-6">
+              <span class="text-sm font-semibold text-brand-400">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="mt-3 text-xl font-semibold">{judul}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-ink-300">{isi}</p>
+            </li>
+          ))
+        }
+      </ul>
+
+      <h2 class="mt-24 text-3xl font-bold tracking-tight md:text-4xl">{teks.kualitasJudul}</h2>
+      <ul class="mt-10 grid gap-6 sm:grid-cols-2">
+        {teks.nilai.map((n) => <li class="border-l-2 border-brand-400 pl-4 text-ink-300">{n}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  {/* Sertifikasi */}
+  <section class="bg-ink-900 text-white">
+    <div class="mx-auto max-w-6xl px-4 py-24">
+      <div class="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-end">
+        <div>
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand-400">{teks.sertifikasiEyebrow}</p>
+          <h2 class="mt-4 text-3xl font-bold tracking-tight md:text-4xl">{teks.sertifikasiJudul}</h2>
+        </div>
+        <p class="text-ink-300">{teks.sertifikasiTeks}</p>
+      </div>
+      <ul class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          site.certifications.map((c) => (
+            <li class="border border-white/10 bg-ink-950 p-6">
+              <p class="text-2xl font-bold">{c}</p>
+              <p class="mt-2 text-sm text-ink-300">{teks.iso[c] ?? ''}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <KlienLogos tone="dark" />
+  <CTA />
+</BaseLayout>

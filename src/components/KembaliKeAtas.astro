@@ -1,0 +1,35 @@
+---
+// Tombol kecil "kembali ke atas" di pojok kanan bawah, hanya di halaman artikel.
+// Muncul setelah pembaca menggulir lebih dari 1,5 layar, dan hilang lagi di dekat bagian atas.
+//
+// Berupa link ke "#top": browser memang menggulir ke paling atas untuk alamat itu, jadi tombolnya
+// tetap berfungsi tanpa JavaScript. Script di bawah hanya mengatur kapan tombol terlihat.
+import { langDari } from '../i18n';
+
+const lang = langDari(Astro.currentLocale);
+const label = { id: 'Kembali ke atas', en: 'Back to top' }[lang];
+---
+
+<a
+  id="ke-atas"
+  href="#top"
+  aria-label={label}
+  title={label}
+  class="invisible fixed bottom-5 right-5 z-30 flex h-11 w-11 translate-y-3 items-center justify-center bg-ink-900/90 text-white opacity-0 shadow-lg backdrop-blur-sm transition-[opacity,translate,visibility] duration-300 hover:bg-brand-600 data-tampil:visible data-tampil:translate-y-0 data-tampil:opacity-100 motion-reduce:transition-none"
+>
+  <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path d="M12 19V5M5 12l7-7 7 7" />
+  </svg>
+</a>
+
+<script>
+  const tombol = document.getElementById('ke-atas')!;
+  let tampil = false;
+  const perbarui = () => {
+    const perlu = window.scrollY > window.innerHeight * 1.5;
+    if (perlu !== tampil) tombol.toggleAttribute('data-tampil', (tampil = perlu));
+  };
+  // passive: true = browser tidak perlu menunggu fungsi ini selesai untuk menggulir (tetap mulus).
+  window.addEventListener('scroll', perbarui, { passive: true });
+  perbarui();
+</script>
